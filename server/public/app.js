@@ -288,13 +288,15 @@ async function signedIn(user) {
 
 /* ------------------------------------------------------------------ view: Recent */
 
-const tileFor = (t) => (t.has_cover ? `<div class="tile cover" style="background-image:url('api/tracks/${t.id}/cover')"></div>` : '<div class="tile"></div>');
+const tileFor = (t, i) => (t.has_cover
+  ? `<button class="tile cover" data-play="${i}" title="Preview" style="background-image:url('api/tracks/${t.id}/cover')"></button>`
+  : `<button class="tile" data-play="${i}" title="Preview"></button>`);
 
 async function viewRecent() {
   const items = await api('recent?limit=100');
   render('Recently Played', [{ label: 'Recently Played' }], items.length ? `<div class="cards">${items.map((t, i) => `
     <div class="item">
-      ${tileFor(t)}
+      ${tileFor(t, i)}
       <div class="meta">
         <div class="title">${esc(trackLabel(t))}</div>
         <div class="sub">${esc(timeAgo(t.playedAt))}${t.label ? ` · ${esc(t.label)}` : ''}</div>
@@ -303,6 +305,8 @@ async function viewRecent() {
     </div>`).join('')}</div>`
     : `<div class="empty">Nothing played yet.<br><br>Try: <i>„Alexa, sage Local Pod, spiele alles“</i></div>`);
   $('#view').onclick = (e) => {
+    const p = e.target.closest('[data-play]');
+    if (p) return preview(items[Number(p.dataset.play)]);
     const b = e.target.closest('[data-menu]');
     if (b) trackMenu(b, items[Number(b.dataset.menu)]);
   };
@@ -331,7 +335,7 @@ async function viewPlaylists() {
 
     <div class="cards">${playlists.map((p) => `
       <div class="item clickable" data-id="${p.id}">
-        <div class="tile big"></div>
+        <div class="tile big" title="Open"></div>
         <div class="meta">
           <div class="title" style="font-size:20px">${esc(p.name)}${p.shuffle ? '<span class="badge">shuffle</span>' : ''}${p.folder ? `<span class="badge">📁 ${esc(p.folder)}</span>` : ''}</div>
           <div class="quote">„Alexa, sage Local Pod, spiele die Playlist ${esc(p.name)}“</div>
@@ -480,7 +484,7 @@ async function viewPlaylist(id) {
     $('#libCount').textContent = total > items.length ? `${items.length} of ${total} shown` : `${total} tracks`;
     $('#libList').innerHTML = items.map((t, i) => `
       <li data-i="${i}">
-        <button class="icon" data-act="play" title="Preview">▶</button>
+        <button class="playbtn" data-act="play" title="Preview"></button>
         <div class="meta"><div class="title">${esc(t.title)}</div><div class="sub">${esc([t.artist, t.album].filter(Boolean).join(' – ') || t.folder)}</div></div>
         <span class="dur">${fmtDur(t.duration)}</span>
         <button class="icon" data-act="add" title="Add">＋</button>
@@ -518,7 +522,7 @@ function renderEditorTracks() {
   $('#trackList').innerHTML = e.tracks.map((t, i) => `
     <li draggable="true" data-i="${i}" class="${t.missing ? 'missing' : ''}">
       <span class="num">${i + 1}</span>
-      <button type="button" class="icon" data-act="play" title="Preview" ${t.missing ? 'disabled' : ''}>▶</button>
+      <button type="button" class="playbtn" data-act="play" title="Preview" ${t.missing ? 'disabled' : ''}></button>
       <div class="meta"><div class="title">${esc(t.title)}</div><div class="sub">${esc([t.artist, t.album].filter(Boolean).join(' – ') || t.path || '')}</div></div>
       <span class="dur">${fmtDur(t.duration)}</span>
       <button type="button" class="icon" data-act="up" title="Up">▲</button>
@@ -558,7 +562,7 @@ async function viewLibrary() {
     $('#count').textContent = res.total > items.length ? `${items.length} of ${res.total} shown – refine your search` : `${res.total} tracks`;
     $('#list').innerHTML = items.map((t, i) => `
       <li data-i="${i}">
-        <button class="icon" data-act="play" title="Preview">▶</button>
+        <button class="playbtn" data-act="play" title="Preview"></button>
         <div class="meta"><div class="title">${esc(trackLabel(t))}</div><div class="sub">${esc([t.album, t.path].filter(Boolean).join(' · '))}</div></div>
         <span class="dur">${fmtDur(t.duration)}</span>
         <button class="icon kebab" data-act="menu" data-menu title="More">⋮</button>

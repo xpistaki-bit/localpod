@@ -2,13 +2,34 @@
 
 Ausführliche Doku: [README.md](../README.md) (Englisch). Hier die Schritte in Kurzform.
 
-## Installation
+## Installation auf Proxmox (ein Befehl)
+
+In der Shell des Proxmox-Hosts:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/xpistaki-bit/localpod/master/install/install-proxmox.sh)"
+```
+
+Das Skript legt einen unprivilegierten Debian-LXC-Container an, bindet auf Wunsch einen Musikordner des Hosts ein (z. B. `/mnt/pve/nas-musik`), installiert Docker und LocalPod und zeigt am Ende die Adresse der Weboberfläche. Danach weiter mit Cloudflare Tunnel und Alexa-Skill (unten).
+
+Hilfsbefehl im Container (`pct enter <CTID>` oder `pct exec <CTID> -- localpod …`):
+
+```bash
+localpod update                          # neue Version holen und neu bauen
+localpod config                          # .env bearbeiten (PUBLIC_BASE_URL, ALEXA_SKILL_ID) und anwenden
+localpod logs
+localpod reset-password du@example.de    # Passwort vergessen
+```
+
+Auf einem beliebigen Debian/Ubuntu-Rechner: `bash -c "$(curl -fsSL https://raw.githubusercontent.com/xpistaki-bit/localpod/master/install/install.sh)"`
+
+## Manuelle Installation
 
 ```bash
 # auf dem Docker-Host (z. B. Proxmox-LXC mit nesting=1, keyctl=1)
 apt update && apt install -y git curl && curl -fsSL https://get.docker.com | sh
 
-git clone https://github.com/<dein-github-user>/localpod.git
+git clone https://github.com/xpistaki-bit/localpod.git
 cd localpod
 cp .env.example .env
 nano .env          # MUSIC_PATH, PUBLIC_BASE_URL (später ALEXA_SKILL_ID)
@@ -63,8 +84,6 @@ Während der Wiedergabe ohne Skill-Namen: „Alexa, Pause / weiter / nächster T
 
 ## Update
 
-```bash
-git pull && docker compose up -d --build
-```
+`localpod update` (Skript-Installation) bzw. `git pull && docker compose up -d --build` (manuell).
 
 Datensicherung: Ordner `data/` (Konten, Playlists, Wiedergabestand).

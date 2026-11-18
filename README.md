@@ -8,9 +8,9 @@ No subscription, no cloud storage, no limits on playlists or files.
 
 ![Landing page](docs/images/landing.png)
 
-| Playlists | Playlist editor |
-|---|---|
-| ![Playlists](docs/images/playlists.png) | ![Editor](docs/images/editor.png) |
+| Playlists | Playlist editor | Recently played |
+|---|---|---|
+| ![Playlists](docs/images/playlists.png) | ![Editor](docs/images/editor.png) | ![Recent](docs/images/recent.png) |
 
 ## Features
 
@@ -44,7 +44,70 @@ No subscription, no cloud storage, no limits on playlists or files.
 
 ---
 
-## Installation from GitHub
+## Quick install
+
+### Proxmox VE (one command)
+
+Run this in the **Proxmox host shell** (Datacenter → your node → Shell):
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/xpistaki-bit/localpod/master/install/install-proxmox.sh)"
+```
+
+The script
+
+- creates an **unprivileged Debian LXC container** (2 cores, 1 GB RAM, 8 GB disk, DHCP – all adjustable, or accept the defaults),
+- optionally passes a **music folder of the Proxmox host** into the container (e.g. a NAS share added under *Datacenter → Storage*, mounted at `/mnt/pve/<name>`),
+- installs Docker and LocalPod inside the container and starts it,
+- prints the address of the web app.
+
+Settings can be preset for unattended installs:
+
+```bash
+CTID=120 MUSIC_HOST_PATH=/mnt/pve/nas/music PUBLIC_URL=https://localpod.example.com UNATTENDED=1 \
+  bash -c "$(curl -fsSL https://raw.githubusercontent.com/xpistaki-bit/localpod/master/install/install-proxmox.sh)"
+```
+
+| Variable | Default | |
+|---|---|---|
+| `CTID` | next free ID | container ID |
+| `CT_HOSTNAME` | `localpod` | |
+| `CORES` / `RAM` / `DISK` | `2` / `1024` / `8` | MB RAM, GB disk |
+| `STORAGE` | `local-lvm` (or first available) | container disk storage |
+| `BRIDGE` / `VLAN` | `vmbr0` / – | |
+| `NET_IP` / `NET_GW` | `dhcp` / – | e.g. `192.168.1.50/24` and `192.168.1.1` |
+| `MUSIC_HOST_PATH` | – | host folder mounted to `/mnt/music` |
+| `MUSIC_WRITABLE` | `0` | `1` = allow browser uploads into that folder |
+| `PUBLIC_URL` | – | public HTTPS address (can be set later) |
+| `UNATTENDED` | `0` | `1` = no questions |
+
+> The music folder is mounted into an *unprivileged* container. Files must be readable for "others" on the host (`chmod -R o+rX /path`); for uploads the folder must be writable for host UID 100000.
+
+After the install: continue with [Cloudflare Tunnel](#4-make-it-reachable-over-https-cloudflare-tunnel) and [Create the Alexa skill](#5-create-the-alexa-skill).
+
+### Any Debian / Ubuntu machine or VM
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/xpistaki-bit/localpod/master/install/install.sh)"
+```
+
+Installs Docker (if needed), clones LocalPod to `/opt/localpod`, writes `.env`, starts the container and installs the `localpod` helper command. Options: `--music /path --url https://… --port 3000 --dir /opt/localpod --yes`.
+
+### The `localpod` helper
+
+Both installers add a small helper (inside the LXC: `pct enter <CTID>` or `pct exec <CTID> -- localpod …`):
+
+```bash
+localpod update                         # pull the latest version and rebuild
+localpod config                         # edit .env (PUBLIC_BASE_URL, ALEXA_SKILL_ID, …) and apply
+localpod logs | status | restart
+localpod reset-password you@example.com # forgot your password
+localpod list-users | create-user | set-admin | delete-user
+```
+
+---
+
+## Manual installation from GitHub
 
 ### Requirements
 
@@ -73,10 +136,10 @@ Mount your music, for example at `/mnt/music`:
   Files must be readable inside the container (world-readable is enough for playback).
 - **Google Drive:** `rclone mount gdrive:Music /mnt/music --vfs-cache-mode full --allow-other`
 
-### 2. Clone and configure
+### 2. Clone and configure (manual)
 
 ```bash
-git clone https://github.com/<your-github-user>/localpod.git
+git clone https://github.com/xpistaki-bit/localpod.git
 cd localpod
 cp .env.example .env
 nano .env
@@ -164,7 +227,7 @@ Playback commands work without the skill name while Local Pod is playing.
 
 - The first registered account is the administrator. Admins can add users, grant admin rights and delete users under **My Account**.
 - **Forgot password with e-mail:** configure `SMTP_*` in `.env`. "Forgot password?" then sends a reset link that is valid for one hour.
-- **Forgot password without e-mail** (always works) – use the CLI on the server:
+- **Forgot password without e-mail** (always works) – installed with a script: `localpod reset-password you@example.com`. Manual installation – use the CLI on the server:
 
 ```bash
 docker compose exec localpod node src/cli.js reset-password you@example.com            # prints a random password
@@ -178,6 +241,15 @@ docker compose exec localpod node src/cli.js delete-user friend@example.com
 Resetting a password signs that account out on all devices.
 
 ## Updating
+
+Installed with one of the scripts:
+
+```bash
+localpod update                    # inside the container / on the host
+pct exec <CTID> -- localpod update # from the Proxmox host
+```
+
+Manual installation:
 
 ```bash
 cd localpod
@@ -224,23 +296,13 @@ localpod/
 │  ├─ src/users.js        accounts, sessions, reset tokens
 │  ├─ src/auth.js         auth API, CSRF and rate limiting
 │  ├─ src/cli.js          command line (password reset, users)
-│  └─ public/             web app
+│  └─ public/             web app (images in public/img)
+├─ install/
+│  ├─ install-proxmox.sh  Proxmox VE: creates the LXC container and installs everything
+│  └─ install.sh          Debian/Ubuntu installer (also used inside the container)
 ├─ skill-package/         skill manifest + German interaction model
 └─ docs/                  screenshots, German guide
 ```
 
-## Publishing this repository to GitHub
-
-If you are the maintainer and the repository only exists locally so far:
-
-```bash
-cd ~/Dokumente/GitHub/localpod
-gh repo create localpod --private --source . --push
-# or: git remote add origin git@github.com:<your-github-user>/localpod.git && git push -u origin main
-```
-
-Then replace `<your-github-user>` in this README with your GitHub user name.
-
----
 
 Local Pod is not affiliated with or endorsed by Amazon. Alexa and Echo are trademarks of Amazon.com, Inc.

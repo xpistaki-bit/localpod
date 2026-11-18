@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#161617">
-  <title>Local Pod – Play any MP3 on Alexa</title>
-  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <title>LocalPod – Play any MP3 on Alexa</title>
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,7 +14,7 @@
 <!-- ============================================================ LANDING (signed out) -->
 <div id="landing" hidden>
   <header class="land-nav">
-    <a class="brand" href="#/"><img src="logo.svg" alt=""> Local Pod</a>
+    <a class="brand" href="#/"><img src="img/logo-icon.png" alt=""> LocalPod</a>
     <nav>
       <a href="#features">Features</a>
       <a href="#how">How it works</a>
@@ -23,7 +24,13 @@
   </header>
 
   <section class="hero">
-    <img src="hero.svg" alt="Play any MP3 on Alexa. Play any media file on your Alexa devices. Upload your own content. Resume where you left off.">
+    <div class="hero-img">
+      <img src="img/hero.jpg" alt="">
+      <div class="hero-text">
+        <h1>Play any MP3<span>on Alexa</span></h1>
+        <p>Play any media file on your Alexa devices.<br>Upload your own content. Resume where you left off.</p>
+      </div>
+    </div>
     <div class="hero-cta">
       <a href="#/register" class="btn primary big" data-if-registration>Get started</a>
       <a href="#/login" class="btn ghost big">Sign in</a>
@@ -54,7 +61,7 @@
   </section>
 
   <footer class="land-foot">
-    <span>Local Pod · self-hosted music for Alexa</span>
+    <span>LocalPod · self-hosted music for Alexa</span>
     <span class="muted">Not affiliated with Amazon. Alexa is a trademark of Amazon.com, Inc.</span>
   </footer>
 </div>
@@ -63,7 +70,7 @@
 <div id="authOverlay" class="overlay" hidden>
   <div class="auth-card">
     <a href="#/" class="close" aria-label="Close">✕</a>
-    <img src="logo.svg" class="auth-logo" alt="">
+    <img src="img/logo-full.png" class="auth-logo" alt="LocalPod">
     <div id="authBody"></div>
   </div>
 </div>
@@ -71,7 +78,7 @@
 <!-- ============================================================ APP (signed in) -->
 <div id="app" hidden>
   <aside class="sidebar">
-    <a class="brand" href="#/recent"><img src="logo.svg" alt=""> Local Pod</a>
+    <a class="brand" href="#/recent"><img src="img/logo-icon.png" alt=""> LocalPod</a>
     <form id="sideSearch" class="side-search">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input id="sideSearchInput" placeholder="Search" autocomplete="off">
