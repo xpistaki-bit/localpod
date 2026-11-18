@@ -1,0 +1,29 @@
+services:
+  localpod:
+    build: ./server
+    image: localpod:latest
+    container_name: localpod
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "3000:3000"
+    volumes:
+      # Music folder on the host (e.g. a NAS mount). It only needs to be writable for
+      # browser uploads – otherwise append ":ro".
+      - ${MUSIC_PATH:-/mnt/music}:/music
+      # Database (accounts, playlists, playback state)
+      - ./data:/data
+
+  # Optional: dedicated Cloudflare Tunnel (not needed if you reuse an existing tunnel,
+  # e.g. the Home Assistant cloudflared add-on). Start with:
+  #   docker compose --profile tunnel up -d
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: localpod-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    profiles: ["tunnel"]
+    depends_on:
+      - localpod

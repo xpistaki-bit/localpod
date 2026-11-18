@@ -1,0 +1,107 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "local pod",
+      "intents": [
+        {
+          "name": "PlayPlaylistIntent",
+          "slots": [
+            { "name": "playlist", "type": "AMAZON.SearchQuery" }
+          ],
+          "samples": [
+            "spiele {playlist}",
+            "spiel {playlist}",
+            "spiele die playlist {playlist}",
+            "spiel die playlist {playlist}",
+            "spiele playlist {playlist}",
+            "spiel playlist {playlist}",
+            "spiele meine playlist {playlist}",
+            "spiele die liste {playlist}",
+            "playlist {playlist}",
+            "die playlist {playlist}",
+            "starte {playlist}",
+            "starte die playlist {playlist}",
+            "starte playlist {playlist}",
+            "ich möchte {playlist} hören",
+            "ich will {playlist} hören",
+            "spiele das album {playlist}",
+            "spiele musik von {playlist}",
+            "spiele den ordner {playlist}",
+            "{playlist} abspielen",
+            "die playlist {playlist} abspielen",
+            "{playlist} spielen",
+            "leg {playlist} auf",
+            "lege die playlist {playlist} auf"
+          ]
+        },
+        {
+          "name": "PlayAllIntent",
+          "slots": [],
+          "samples": [
+            "spiele alles",
+            "spiel alles",
+            "spiele alle songs",
+            "spiele alle lieder",
+            "spiele alle titel",
+            "spiele meine musik",
+            "spiel meine musik",
+            "alles abspielen",
+            "alles zufällig abspielen",
+            "spiele irgendwas",
+            "spiele irgendetwas",
+            "zufallsmix"
+          ]
+        },
+        {
+          "name": "ListPlaylistsIntent",
+          "slots": [],
+          "samples": [
+            "welche playlists gibt es",
+            "welche playlists habe ich",
+            "was für playlists gibt es",
+            "was für playlists habe ich",
+            "liste meine playlists",
+            "liste die playlists auf",
+            "nenne mir meine playlists",
+            "zähle die playlists auf",
+            "welche listen gibt es",
+            "was kann ich hören",
+            "was gibt es"
+          ]
+        },
+        {
+          "name": "NowPlayingIntent",
+          "slots": [],
+          "samples": [
+            "was läuft gerade",
+            "was läuft",
+            "was spielt gerade",
+            "welches lied ist das",
+            "welcher song ist das",
+            "welcher song läuft",
+            "welches lied läuft",
+            "wie heißt das lied",
+            "wie heißt der song",
+            "was ist das für ein lied"
+          ]
+        },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] },
+        { "name": "AMAZON.PauseIntent", "samples": [] },
+        { "name": "AMAZON.ResumeIntent", "samples": [] },
+        { "name": "AMAZON.NextIntent", "samples": [] },
+        { "name": "AMAZON.PreviousIntent", "samples": [] },
+        { "name": "AMAZON.StartOverIntent", "samples": [] },
+        { "name": "AMAZON.RepeatIntent", "samples": [] },
+        { "name": "AMAZON.ShuffleOnIntent", "samples": [] },
+        { "name": "AMAZON.ShuffleOffIntent", "samples": [] },
+        { "name": "AMAZON.LoopOnIntent", "samples": [] },
+        { "name": "AMAZON.LoopOffIntent", "samples": [] }
+      ],
+      "types": []
+    }
+  }
+}

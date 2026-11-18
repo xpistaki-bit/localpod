@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161617">
+  <title>Local Pod – Play any MP3 on Alexa</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============================================================ LANDING (signed out) -->
+<div id="landing" hidden>
+  <header class="land-nav">
+    <a class="brand" href="#/"><img src="logo.svg" alt=""> Local Pod</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#/login" class="btn ghost">Sign in</a>
+      <a href="#/register" class="btn primary" data-if-registration>Register</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <img src="hero.svg" alt="Play any MP3 on Alexa. Play any media file on your Alexa devices. Upload your own content. Resume where you left off.">
+    <div class="hero-cta">
+      <a href="#/register" class="btn primary big" data-if-registration>Get started</a>
+      <a href="#/login" class="btn ghost big">Sign in</a>
+      <p class="muted">Self-hosted · Your music stays on your own server · No subscription, no cloud storage</p>
+    </div>
+  </section>
+
+  <section id="features" class="land-section">
+    <h2>Everything you need</h2>
+    <div class="feature-grid">
+      <div class="feature"><span class="fi">🗄️</span><h3>Your own storage</h3><p>Music comes straight from your NAS, Proxmox container or any mounted folder – even Google Drive via rclone.</p></div>
+      <div class="feature"><span class="fi">🎙️</span><h3>Playlists by voice</h3><p>Name a playlist and ask Alexa to play it. Albums, artists and folders work too.</p></div>
+      <div class="feature"><span class="fi">⏯️</span><h3>Resume playback</h3><p>Pause on one Echo and continue later exactly where you left off.</p></div>
+      <div class="feature"><span class="fi">⬆️</span><h3>Upload your content</h3><p>Drop MP3, M4A or AAC files into the web app or simply copy them to your music folder.</p></div>
+      <div class="feature"><span class="fi">🔀</span><h3>Shuffle &amp; repeat</h3><p>“Alexa, shuffle on”, next, previous, repeat – all the usual playback controls.</p></div>
+      <div class="feature"><span class="fi">🔒</span><h3>Private</h3><p>Signed, expiring stream links and only requests signed by Amazon reach your server.</p></div>
+    </div>
+  </section>
+
+  <section id="how" class="land-section">
+    <h2>How it works</h2>
+    <ol class="how">
+      <li><b>Run the server</b> on Proxmox or any Docker host and point it at your music folder.</li>
+      <li><b>Make it reachable</b> over HTTPS, e.g. with a Cloudflare Tunnel.</li>
+      <li><b>Create the Alexa skill</b> in the Amazon developer console with the included interaction model.</li>
+      <li><b>Say</b> “Alexa, sage Local Pod, spiele die Playlist Sommer”.</li>
+    </ol>
+  </section>
+
+  <footer class="land-foot">
+    <span>Local Pod · self-hosted music for Alexa</span>
+    <span class="muted">Not affiliated with Amazon. Alexa is a trademark of Amazon.com, Inc.</span>
+  </footer>
+</div>
+
+<!-- ============================================================ AUTH DIALOG -->
+<div id="authOverlay" class="overlay" hidden>
+  <div class="auth-card">
+    <a href="#/" class="close" aria-label="Close">✕</a>
+    <img src="logo.svg" class="auth-logo" alt="">
+    <div id="authBody"></div>
+  </div>
+</div>
+
+<!-- ============================================================ APP (signed in) -->
+<div id="app" hidden>
+  <aside class="sidebar">
+    <a class="brand" href="#/recent"><img src="logo.svg" alt=""> Local Pod</a>
+    <form id="sideSearch" class="side-search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="sideSearchInput" placeholder="Search" autocomplete="off">
+    </form>
+    <nav class="side-nav">
+      <a href="#/recent" data-nav="recent"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>Recent</a>
+      <a href="#/playlists" data-nav="playlists"><svg viewBox="0 0 24 24"><path d="M3 6h12M3 12h12M3 18h8"/><path d="M17 18V7l4-1"/><circle cx="15" cy="18" r="2"/></svg>Playlists</a>
+      <a href="#/library" data-nav="library"><svg viewBox="0 0 24 24"><path d="M4 4v16M9 4v16"/><path d="M14 5l5 14"/></svg>Library</a>
+      <div class="sep"></div>
+      <a href="#/help" data-nav="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17.5v.01"/></svg>Help</a>
+      <div class="sep"></div>
+      <a href="#/account" data-nav="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>My Account</a>
+      <a href="#" id="signOut"><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>Sign out</a>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <div id="crumbs" class="crumbs"></div>
+    <h1 id="pageTitle"></h1>
+    <div id="view"></div>
+  </main>
+
+  <div id="player" class="player" hidden>
+    <span id="playerTitle" class="muted"></span>
+    <audio id="audio" controls preload="none"></audio>
+    <button class="icon" id="playerClose" title="Close">✕</button>
+  </div>
+</div>
+
+<div id="menu" class="menu" hidden></div>
+<div id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

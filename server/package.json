@@ -1,0 +1,23 @@
+{
+  "name": "localpod",
+  "version": "1.0.0",
+  "description": "Alexa-Skill + Server zum Abspielen lokaler MP3s und Playlists",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ask-sdk-core": "^2.14.0",
+    "ask-sdk-express-adapter": "^2.14.0",
+    "ask-sdk-model": "^1.86.0",
+    "better-sqlite3": "^11.8.1",
+    "express": "^4.21.2",
+    "multer": "^2.0.2",
+    "music-metadata": "^11.2.0",
+    "nodemailer": "^7.0.13"
+  }
+}

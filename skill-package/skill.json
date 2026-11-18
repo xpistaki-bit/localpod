@@ -1,0 +1,42 @@
+{
+  "manifest": {
+    "publishingInformation": {
+      "locales": {
+        "de-DE": {
+          "name": "Local Pod",
+          "summary": "Spielt MP3s und Playlists von deinem eigenen Server.",
+          "description": "Local Pod streamt Musik aus deiner eigenen Bibliothek (NAS, Proxmox, Docker) auf deine Echo-Geräte. Playlists verwaltest du in der Weboberfläche deines Servers.",
+          "examplePhrases": [
+            "Alexa, öffne local pod",
+            "Alexa, sage local pod spiele die Playlist Sommer",
+            "Alexa, frage local pod welche Playlists es gibt"
+          ],
+          "keywords": ["musik", "mp3", "playlist", "nas", "eigene musik"]
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionCountries": ["DE"],
+      "testingInstructions": "Privater Skill für die eigene Musikbibliothek.",
+      "category": "STREAMING_SERVICE"
+    },
+    "apis": {
+      "custom": {
+        "endpoint": {
+          "uri": "https://localpod.DEINE-DOMAIN.de/alexa",
+          "sslCertificateType": "Wildcard"
+        },
+        "interfaces": [
+          { "type": "AUDIO_PLAYER" }
+        ]
+      }
+    },
+    "privacyAndCompliance": {
+      "allowsPurchases": false,
+      "usesPersonalInfo": false,
+      "isChildDirected": false,
+      "isExportCompliant": true,
+      "containsAds": false
+    },
+    "manifestVersion": "1.0"
+  }
+}

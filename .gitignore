@@ -1,0 +1,11 @@
+# secrets & runtime data
+.env
+data/
+server/data/
+
+# dependencies
+node_modules/
+
+# misc
+*.log
+.DS_Store
