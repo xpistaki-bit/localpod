@@ -29,7 +29,7 @@ No subscription, no cloud storage, no limits on playlists or files.
 ## How it works
 
 ```
-<img width="1024" height="572" alt="image" src="https://github.com/user-attachments/assets/40eceac3-101e-4f43-b5c4-46b3417f808f" />
+<img width="1376" height="768" alt="How_localpod_works" src="https://github.com/user-attachments/assets/1e971b30-b4fd-4f15-b25b-ff217c153812" />
 
 ```
 
