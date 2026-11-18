@@ -29,15 +29,8 @@ No subscription, no cloud storage, no limits on playlists or files.
 ## How it works
 
 ```
- "Alexa, sage Local Pod,              ┌──────────── Docker host (e.g. Proxmox LXC/VM) ───────────┐
-  spiele die Playlist Sommer"         │  localpod container (port 3000)                          │
-        │                             │   ├─ /alexa        skill backend (Amazon-signed requests)│
-        ▼                             │   ├─ /stream/:id   MP3 stream (signed, expiring URLs)    │
-  Amazon Alexa cloud ──HTTPS──► Cloudflare Tunnel ──►  ├─ /cover/:id    album art              │
-        ▲                             │   └─ /, /api       web app (sign-in required)            │
-        │ fetches MP3 over HTTPS      │  /music  ◄── your music folder (NFS/SMB/disk/rclone)     │
-  Echo ◄┘                             │  /data   ◄── SQLite: accounts, playlists, playback state │
-                                      └──────────────────────────────────────────────────────────┘
+<img width="1024" height="572" alt="image" src="https://github.com/user-attachments/assets/40eceac3-101e-4f43-b5c4-46b3417f808f" />
+
 ```
 
 **Important:** Alexa never reads files from your home network directly. Amazon's cloud downloads the audio over the internet, so the server **must be reachable via HTTPS with a valid certificate**. A Cloudflare Tunnel does this without opening ports on your router.
