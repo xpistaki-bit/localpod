@@ -28,10 +28,9 @@ No subscription, no cloud storage, no limits on playlists or files.
 
 ## How it works
 
-```
+
 <img width="1376" height="768" alt="How_localpod_works" src="https://github.com/user-attachments/assets/1e971b30-b4fd-4f15-b25b-ff217c153812" />
 
-```
 
 **Important:** Alexa never reads files from your home network directly. Amazon's cloud downloads the audio over the internet, so the server **must be reachable via HTTPS with a valid certificate**. A Cloudflare Tunnel does this without opening ports on your router.
 
