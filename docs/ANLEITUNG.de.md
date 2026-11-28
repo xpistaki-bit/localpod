@@ -195,6 +195,47 @@ Stoppen mit `media_content_id: pause`. Den Playlist-Namen genau wie in der Webob
 „Alexa, sage Local Pod, spiele die Playlist Sommer“ · „… spiele alles“ · „Alexa, frage Local Pod, welche Playlists es gibt“ · „… was läuft“.
 Während der Wiedergabe ohne Skill-Namen: „Alexa, Pause / weiter / nächster Titel / zurück / Zufallswiedergabe an / Wiederholung an“.
 
+## IP-Adresse des Containers ändern (DHCP → feste IP)
+
+Der Proxmox-Installer nutzt standardmäßig DHCP. Eine feste Adresse ist empfehlenswert, weil die Route im Cloudflare Tunnel auf die IP zeigt.
+
+**Variante A – DHCP-Reservierung im Router (am einfachsten).** DHCP bleibt, der Router gibt dem Container aber immer dieselbe Adresse (FRITZ!Box: *Heimnetz → Netzwerk → Container → Bearbeiten → „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“*). In Proxmox muss nichts geändert werden.
+
+**Variante B – feste IP in Proxmox (CLI auf dem Proxmox-Host).** Beispiel für Container `109`, neue Adresse `192.168.50.20`, Gateway `192.168.50.1`:
+
+1. Aktuelle Netzwerk-Einstellung anzeigen und `hwaddr` (MAC-Adresse) sowie weitere Optionen wie `firewall=1` notieren:
+   ```bash
+   pct config 109 | grep ^net0
+   # net0: name=eth0,bridge=vmbr0,firewall=1,hwaddr=BC:24:11:D4:BA:AC,ip=dhcp,type=veth
+   ```
+2. Feste Adresse setzen – **`hwaddr` und die übrigen Optionen mit angeben**, sonst erzeugt Proxmox eine neue MAC-Adresse:
+   ```bash
+   pct set 109 -net0 name=eth0,bridge=vmbr0,firewall=1,hwaddr=BC:24:11:D4:BA:AC,ip=192.168.50.20/24,gw=192.168.50.1,type=veth
+   ```
+   Eine Adresse **außerhalb des DHCP-Bereichs** des Routers wählen, damit sie nie doppelt vergeben wird. `/24` ist die Subnetzmaske (255.255.255.0).
+3. Optional – DNS-Server (ohne diese Angabe nutzt der Container den DNS des Proxmox-Hosts):
+   ```bash
+   pct set 109 -nameserver 192.168.50.1
+   ```
+4. Container neu starten und prüfen:
+   ```bash
+   pct reboot 109
+   pct exec 109 -- hostname -I
+   curl -s http://192.168.50.20:3000/health      # → {"ok":true,...}
+   ```
+
+In der Proxmox-Oberfläche geht das Gleiche unter *Container → Network → eth0 → Edit → IPv4: Static*.
+
+**Danach anpassen:**
+
+| Wo | Was |
+|---|---|
+| **Route im Cloudflare Tunnel** | Service-URL `http://<neue-IP>:3000` (Dashboard: *Zero Trust → Networks → Tunnels → dein Tunnel → Routes → bearbeiten*; HA-Add-on: `additional_hosts` → `service`) |
+| Lesezeichen für die Weboberfläche im LAN | `http://<neue-IP>:3000` |
+| LocalPod-`.env`, Alexa-Skill, Home-Assistant-Automationen | **nichts** – die nutzen den Domainnamen bzw. den Echo, nicht die IP |
+
+Test: `https://localpod.deine-domain.de/health` muss von außen wieder `{"ok":true}` liefern.
+
 ## Update
 
 ```bash

@@ -2,6 +2,10 @@
 
 The version is shown at the bottom of the sidebar in the web app and by `localpod version`.
 
+## v1.1.4 – 2026-11-28
+
+- **Docs:** changing the container's IP from DHCP to static – router reservation or `pct set … -net0` on the Proxmox CLI (keeping the MAC address), and what must be updated afterwards (Cloudflare Tunnel route)
+
 ## v1.1.3 – 2026-11-28
 
 - **Docs:** new section on Cloudflare country restrictions – symptoms, how to recognise blocked Amazon requests (Ireland) and the exact rule expression to exempt `/alexa`, `/stream/`, `/cover/`

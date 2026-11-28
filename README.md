@@ -29,7 +29,8 @@ No subscription, no cloud storage, no limits on playlists or files.
 ## How it works
 
 
-<img width="1376" height="768" alt="How_localpod_works" src="https://github.com/user-attachments/assets/1e971b30-b4fd-4f15-b25b-ff217c153812" />
+<img width="1377" height="768" alt="localpod_architecture" src="https://github.com/user-attachments/assets/67feb160-bc17-4b72-a45b-719fb61a671e" />
+
 
 
 **Important:** Alexa never reads files from your home network directly. Amazon's cloud downloads the audio over the internet, so the server **must be reachable via HTTPS with a valid certificate**. A Cloudflare Tunnel does this without opening ports on your router.
@@ -345,6 +346,47 @@ docker compose exec localpod node src/cli.js delete-user friend@example.com
 ```
 
 Resetting a password signs that account out on all devices.
+
+## Changing the container's IP address (DHCP → static)
+
+The Proxmox installer uses DHCP by default. A fixed address is recommended, because the Cloudflare Tunnel route points to the IP.
+
+**Option A – DHCP reservation in the router (simplest).** Keep DHCP and let the router always give the container the same address (FRITZ!Box: *Home Network → Network → container → Edit → "Always assign this network device the same IPv4 address"*). Nothing has to change in Proxmox.
+
+**Option B – static IP in Proxmox (CLI on the Proxmox host).** Example for container `109`, new address `192.168.50.20`, gateway `192.168.50.1`:
+
+1. Show the current network settings and note the `hwaddr` (MAC address) and any other options such as `firewall=1`:
+   ```bash
+   pct config 109 | grep ^net0
+   # net0: name=eth0,bridge=vmbr0,firewall=1,hwaddr=BC:24:11:D4:BA:AC,ip=dhcp,type=veth
+   ```
+2. Set the static address – **repeat `hwaddr` and the other options**, otherwise Proxmox generates a new MAC address:
+   ```bash
+   pct set 109 -net0 name=eth0,bridge=vmbr0,firewall=1,hwaddr=BC:24:11:D4:BA:AC,ip=192.168.50.20/24,gw=192.168.50.1,type=veth
+   ```
+   Pick an address **outside the DHCP range** of your router so it is never handed out twice. `/24` is the subnet (255.255.255.0).
+3. Optional – DNS server (without this setting the container uses the Proxmox host's DNS):
+   ```bash
+   pct set 109 -nameserver 192.168.50.1
+   ```
+4. Restart the container and check the address:
+   ```bash
+   pct reboot 109
+   pct exec 109 -- hostname -I
+   curl -s http://192.168.50.20:3000/health      # → {"ok":true,...}
+   ```
+
+In the web UI the same is possible under *Container → Network → eth0 → Edit → IPv4: Static*.
+
+**After the change – what has to be updated:**
+
+| Where | What |
+|---|---|
+| **Cloudflare Tunnel route** | Service URL `http://<new-IP>:3000` (dashboard: *Zero Trust → Networks → Tunnels → your tunnel → Routes → edit*; HA add-on: `additional_hosts` → `service`) |
+| Bookmarks for the web app in the LAN | `http://<new-IP>:3000` |
+| LocalPod `.env`, Alexa skill, Home Assistant automations | **nothing** – they use the domain name / the Echo, not the IP |
+
+Test: `https://localpod.example.com/health` from outside must return `{"ok":true}` again.
 
 ## Updating
 
