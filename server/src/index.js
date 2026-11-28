@@ -24,7 +24,7 @@ app.use((req, res, next) => {
 });
 
 // ---- public (used by Alexa) ----
-app.get('/health', (req, res) => res.json({ ok: true }));
+app.get('/health', (req, res) => res.json({ ok: true, version: config.version }));
 app.post('/alexa', ...alexaRequestHandlers()); // verifies Amazon signature + timestamp
 app.get('/stream/:id', verifySigned('stream'), sendTrack);
 app.get('/cover/:id', verifySigned('cover'), (req, res, next) => sendCover(req, res).catch(next));
@@ -40,7 +40,7 @@ cleanupExpired();
 setInterval(cleanupExpired, 3_600_000).unref();
 
 app.listen(config.port, () => {
-  console.log(`[localpod] listening on port ${config.port} – music: ${config.musicDir} – data: ${config.dataDir}`);
+  console.log(`[localpod] v${config.version} listening on port ${config.port} – music: ${config.musicDir} – data: ${config.dataDir}`);
   if (!config.publicBaseUrl) console.warn('[localpod] WARNING: PUBLIC_BASE_URL is not set – Alexa cannot play anything without a public HTTPS URL.');
   if (!config.skillId) console.warn('[localpod] Note: ALEXA_SKILL_ID is not set – requests from other skills are not rejected.');
   if (!config.verifyAlexaSignature) console.warn('[localpod] WARNING: Alexa signature check disabled (testing only!).');

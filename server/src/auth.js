@@ -50,6 +50,19 @@ export function requireAjaxHeader(req, res, next) {
   next();
 }
 
+/**
+ * The real client IP for rate limiting.
+ * Behind Cloudflare, X-Forwarded-For can be pre-filled by the client (and req.ip with
+ * 'trust proxy' takes its left-most entry), so it must not be trusted for security
+ * decisions. Cloudflare sets CF-Connecting-IP itself and overwrites any value a client
+ * sends. Requests from the LAN without that header fall back to the TCP peer address.
+ */
+export function clientIp(req) {
+  const cf = req.get('CF-Connecting-IP');
+  if (cf && /^[0-9a-fA-F:.]{3,45}$/.test(cf)) return cf;
+  return req.socket.remoteAddress || 'unknown';
+}
+
 // Simple in-memory rate limiting for login / forgot-password
 const attempts = new Map();
 function rateLimit(key, max = 10, windowMs = 15 * 60_000) {
@@ -73,10 +86,12 @@ export function authRouter() {
     mailEnabled: mailEnabled(),
     minPasswordLength: MIN_PASSWORD_LENGTH,
     skillName: config.skillName,
+    version: config.version,
+    repoUrl: config.repoUrl,
   }));
 
   r.post('/register', wrap(async (req, res) => {
-    rateLimit(`reg:${req.ip}`, 20);
+    rateLimit(`reg:${clientIp(req)}`, 20);
     const user = await registerUser(req.body?.email, req.body?.password);
     const s = createSession(user.id);
     setSessionCookie(req, res, s.token, s.expires);
@@ -84,7 +99,9 @@ export function authRouter() {
   }));
 
   r.post('/login', wrap(async (req, res) => {
-    rateLimit(`login:${req.ip}`);
+    rateLimit(`login:${clientIp(req)}`);
+    // second, IP-independent limit per account: slows down guessing even across many IPs
+    rateLimit(`login-account:${String(req.body?.email || '').trim().toLowerCase()}`, 20);
     const user = await authenticate(req.body?.email, req.body?.password);
     const s = createSession(user.id);
     setSessionCookie(req, res, s.token, s.expires);
@@ -99,7 +116,7 @@ export function authRouter() {
 
   // Always answers the same way so nobody can probe which e-mails have accounts.
   r.post('/forgot', wrap(async (req, res) => {
-    rateLimit(`forgot:${req.ip}`, 5);
+    rateLimit(`forgot:${clientIp(req)}`, 5);
     if (mailEnabled()) {
       const u = findUserByEmail(String(req.body?.email || '').trim().toLowerCase());
       if (u) {
@@ -111,7 +128,7 @@ export function authRouter() {
   }));
 
   r.post('/reset', wrap(async (req, res) => {
-    rateLimit(`reset:${req.ip}`);
+    rateLimit(`reset:${clientIp(req)}`);
     await resetWithToken(req.body?.token, req.body?.password);
     res.json({ ok: true });
   }));

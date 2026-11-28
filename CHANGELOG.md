@@ -1,0 +1,17 @@
+# Changelog
+
+The version is shown at the bottom of the sidebar in the web app and by `localpod version`.
+
+## v1.1.0 – 2026-11-28
+
+- **Installers:** one-command Proxmox LXC installer (`install/install-proxmox.sh`) and Debian/Ubuntu installer (`install/install.sh`)
+- **`localpod` helper:** `update` now shows the version before/after and skips the rebuild when nothing changed; new `version` command; the helper lives in the repository and updates itself
+- **Library:** administrators can delete songs via the ⋮ menu (file, playlist entries and history are removed)
+- **Web app:** new logo, landing image and play buttons; version with link to GitHub in the sidebar and on the landing page
+- **Security:** login rate limiting now uses the real client IP from Cloudflare (`CF-Connecting-IP`) instead of the spoofable `X-Forwarded-For`, plus an additional per-account limit
+- **Fixes:** menus in the Library opened twice / view jumped to *Recent* after an action; false error message in the Proxmox installer when `/mnt/pve` is empty
+- **Docs:** setup guide with exact Alexa console menu paths, Skill ID, Cloudflare Tunnel (incl. dashboard-managed tunnels), security overview
+
+## v1.0.0 – 2026-11-18
+
+- First release: Alexa skill backend (German), playlists by voice, resume, shuffle/repeat, web app with accounts and password reset, Docker setup

@@ -90,7 +90,8 @@ Installs Docker (if needed), clones LocalPod to `/opt/localpod`, writes `.env`, 
 Both installers add a small helper (inside the LXC: `pct enter <CTID>` or `pct exec <CTID> -- localpod …`):
 
 ```bash
-localpod update                         # pull the latest version and rebuild
+localpod update                         # pull the latest version from GitHub and rebuild
+localpod version                        # installed version (also shown at the bottom of the sidebar)
 localpod config                         # edit .env (PUBLIC_BASE_URL, ALEXA_SKILL_ID, …) and apply
 localpod logs | status | restart
 localpod reset-password you@example.com # forgot your password
@@ -309,9 +310,13 @@ Resetting a password signs that account out on all devices.
 Installed with one of the scripts:
 
 ```bash
-localpod update                    # inside the container / on the host
 pct exec <CTID> -- localpod update # from the Proxmox host
+localpod update                    # or inside the container
 ```
+
+`localpod update` checks GitHub for a new version, pulls it, rebuilds the Docker container and prints e.g. `LocalPod updated: v1.0.0 → v1.1.0`. Your accounts, playlists and settings (`.env`, `data/`) are kept. The installed version is shown at the bottom of the sidebar in the web app (click it to open the GitHub repository); see [CHANGELOG.md](CHANGELOG.md) for what changed.
+
+> **Installed before v1.1.0?** Run `pct exec <CTID> -- localpod update` once, then `pct exec <CTID> -- bash /opt/localpod/install/localpod.sh self-install`. This switches the `localpod` command to the version in the repository, so future helper improvements arrive with `localpod update` as well.
 
 Manual installation:
 
@@ -322,6 +327,18 @@ docker compose up -d --build
 ```
 
 Your accounts, playlists and playback state live in `./data` – back up this folder. The music folder is never modified except by browser uploads (into `uploads/`).
+
+## Security
+
+Only these paths are usable without signing in – everything else (web app, `/api`) requires an account:
+
+| Path | Protection |
+|---|---|
+| `/alexa` | Amazon's request signature and timestamp are verified; with `ALEXA_SKILL_ID` set only your skill is accepted |
+| `/stream/…`, `/cover/…` | HMAC-signed links that expire after `STREAM_TTL_HOURS` (48 h); only Alexa receives them |
+| `/health` | Returns only `{"ok":true}` and the version |
+
+Accounts: passwords hashed with scrypt, HttpOnly/SameSite session cookies, CSRF protection, login attempts limited per client IP (Cloudflare's `CF-Connecting-IP`) and per account. The first registered account becomes admin and registration then closes – **register right after installing**. For an extra layer, put Cloudflare Access in front of the web app with a *Bypass* policy for `/alexa`, `/stream/*`, `/cover/*` and `/health`, or restrict the web app with WAF rules while exempting those paths.
 
 ## Limitations
 
@@ -363,7 +380,8 @@ localpod/
 │  └─ public/             web app (images in public/img)
 ├─ install/
 │  ├─ install-proxmox.sh  Proxmox VE: creates the LXC container and installs everything
-│  └─ install.sh          Debian/Ubuntu installer (also used inside the container)
+│  ├─ install.sh          Debian/Ubuntu installer (also used inside the container)
+│  └─ localpod.sh         the `localpod` helper command (update, config, logs, …)
 ├─ skill-package/         skill manifest + German interaction model
 └─ docs/                  screenshots, German guide
 ```

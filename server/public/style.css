@@ -99,6 +99,10 @@ label.check input { width: auto; margin: 0; }
 .side-nav a.active { background: var(--card2); }
 .side-nav svg { width: 20px; height: 20px; stroke: var(--neon); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .side-nav .sep { height: 14px; }
+.sidebar { display: flex; flex-direction: column; }
+.version-link { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 18px 8px 4px; color: var(--muted); font-size: 12px; }
+.version-link svg { width: 14px; height: 14px; fill: currentColor; }
+.version-link:hover { color: var(--text); text-decoration: none; }
 .content { padding: 18px 32px 110px; min-width: 0; }
 .crumbs { color: var(--muted); font-size: 14px; }
 .crumbs a { color: var(--muted); }

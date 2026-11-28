@@ -135,38 +135,7 @@ chmod 600 .env
 ok "Configuration written to $DIR/.env"
 
 # --------------------------------------------------------------------- helper
-cat > /usr/local/bin/localpod <<EOF
-#!/usr/bin/env bash
-# LocalPod helper – installed by install.sh
-set -e
-cd "$DIR"
-case "\${1:-help}" in
-  update)   git pull --ff-only && docker compose up -d --build && docker image prune -f >/dev/null && echo "LocalPod updated." ;;
-  logs)     docker compose logs -f --tail=200 localpod ;;
-  restart)  docker compose restart localpod ;;
-  start)    docker compose up -d ;;
-  stop)     docker compose stop ;;
-  status)   docker compose ps ;;
-  config)   \${EDITOR:-nano} .env && docker compose up -d ;;
-  rescan)   docker compose restart localpod ;;
-  reset-password|list-users|create-user|set-admin|delete-user)
-            docker compose exec localpod node src/cli.js "\$@" ;;
-  *) cat <<'USAGE'
-LocalPod helper
-
-  localpod update                         pull the latest version and rebuild
-  localpod logs | status | restart | start | stop
-  localpod config                         edit .env and apply it
-  localpod reset-password <email> [pw]    reset a password (prints a random one if omitted)
-  localpod list-users
-  localpod create-user <email> [pw] [--admin]
-  localpod set-admin <email> on|off
-  localpod delete-user <email>
-USAGE
-  ;;
-esac
-EOF
-chmod +x /usr/local/bin/localpod
+bash "$DIR/install/localpod.sh" self-install >/dev/null
 ok "Helper command 'localpod' installed"
 
 # --------------------------------------------------------------------- start

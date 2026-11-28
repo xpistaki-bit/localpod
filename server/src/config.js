@@ -22,7 +22,15 @@ function loadSecret() {
 
 const publicBaseUrl = (env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
 
+// Version from package.json (bumped with every release, shown in the web app)
+let version = '0.0.0';
+try {
+  version = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+} catch { /* keep default */ }
+
 export const config = {
+  version,
+  repoUrl: 'https://github.com/xpistaki-bit/localpod',
   port: Number(env.PORT || 3000),
   musicDir: path.resolve(env.MUSIC_DIR || '/music'),
   dataDir,

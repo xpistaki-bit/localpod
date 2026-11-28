@@ -15,7 +15,8 @@ Das Skript legt einen unprivilegierten Debian-LXC-Container an, bindet auf Wunsc
 Hilfsbefehl im Container (`pct enter <CTID>` oder `pct exec <CTID> -- localpod …`):
 
 ```bash
-localpod update                          # neue Version holen und neu bauen
+localpod update                          # neue Version von GitHub holen und neu bauen
+localpod version                         # installierte Version anzeigen
 localpod config                          # .env bearbeiten (PUBLIC_BASE_URL, ALEXA_SKILL_ID) und anwenden
 localpod logs
 localpod reset-password du@example.de    # Passwort vergessen
@@ -155,6 +156,14 @@ Während der Wiedergabe ohne Skill-Namen: „Alexa, Pause / weiter / nächster T
 
 ## Update
 
-`localpod update` (Skript-Installation) bzw. `git pull && docker compose up -d --build` (manuell).
+```bash
+pct exec 109 -- localpod update     # vom Proxmox-Host (109 = deine Container-ID)
+```
+
+Holt die neue Version von GitHub, baut den Container neu und zeigt z. B. `LocalPod updated: v1.0.0 → v1.1.0`. Konten, Playlists und Einstellungen bleiben erhalten. Die installierte Version steht unten in der Seitenleiste der Weboberfläche (Klick öffnet GitHub). Was sich geändert hat: [CHANGELOG.md](../CHANGELOG.md).
+
+> **Vor v1.1.0 installiert?** Einmalig `pct exec 109 -- localpod update` und danach `pct exec 109 -- bash /opt/localpod/install/localpod.sh self-install` ausführen. Dann kommen auch Verbesserungen am `localpod`-Befehl künftig per Update mit.
+
+Manuelle Installation: `git pull && docker compose up -d --build`.
 
 Datensicherung: Ordner `data/` (Konten, Playlists, Wiedergabestand).

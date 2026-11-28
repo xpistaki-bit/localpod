@@ -785,6 +785,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     S.auth = await api('auth/me');
     S.me = S.auth.user;
   } catch { S.auth = {}; }
+  // version + GitHub link (sidebar and landing footer)
+  if (S.auth.version) {
+    $$('[data-version]').forEach((a) => {
+      if (S.auth.repoUrl) a.href = S.auth.repoUrl;
+      const span = a.querySelector('span');
+      if (span) span.textContent = `LocalPod v${S.auth.version}`;
+      else a.textContent = `GitHub · v${S.auth.version}`;
+    });
+  }
   // first start: go straight to registration
   if (!S.me && S.auth.firstRun && !parseHash()?.parts.length) location.replace('#/register');
   route();
