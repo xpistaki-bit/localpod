@@ -68,8 +68,8 @@ MUSIC_WRITABLE="${MUSIC_WRITABLE:-}"
 PUBLIC_URL="${PUBLIC_URL:-}"
 WEB_PORT="${WEB_PORT:-3000}"
 
-mapfile -t ROOT_STORAGES < <(pvesm status -content rootdir -enabled 2>/dev/null | awk 'NR>1 {print $1}')
-mapfile -t TMPL_STORAGES < <(pvesm status -content vztmpl -enabled 2>/dev/null | awk 'NR>1 {print $1}')
+mapfile -t ROOT_STORAGES < <(pvesm status -content rootdir -enabled 2>/dev/null | awk 'NR>1 {print $1}' || true)
+mapfile -t TMPL_STORAGES < <(pvesm status -content vztmpl -enabled 2>/dev/null | awk 'NR>1 {print $1}' || true)
 [[ ${#ROOT_STORAGES[@]} -gt 0 ]] || die "No storage for container disks (content 'rootdir') found."
 [[ ${#TMPL_STORAGES[@]} -gt 0 ]] || die "No storage for templates (content 'vztmpl') found."
 DEF_STORAGE="${ROOT_STORAGES[0]}"
@@ -111,7 +111,8 @@ echo
 echo "  ${C_B}Music folder${C_0}: a folder on this Proxmox host that is passed into the container"
 echo "  (e.g. a NAS share you added under Datacenter → Storage). Leave empty to keep the music"
 echo "  inside the container (you can upload files in the web app)."
-mapfile -t SUGGEST < <(ls -d /mnt/pve/*/ 2>/dev/null | sed 's:/$::')
+SUGGEST=()
+for d in /mnt/pve/*/; do if [[ -d "$d" ]]; then SUGGEST+=("${d%/}"); fi; done
 [[ ${#SUGGEST[@]} -gt 0 ]] && echo "  Mounted storages on this host: ${SUGGEST[*]}"
 ask MUSIC_HOST_PATH "Music folder on the host" "$MUSIC_HOST_PATH"
 if [[ -n "$MUSIC_HOST_PATH" ]]; then
@@ -189,7 +190,7 @@ ARGS=(--yes --port "$WEB_PORT" --branch "$BRANCH")
 pct exec "$CTID" -- env LANG=C.UTF-8 LOCALPOD_BRANCH="$BRANCH" \
   bash -c "curl -fsSL '${RAW}/install/install.sh' -o /root/localpod-install.sh && bash /root/localpod-install.sh $(printf '%q ' "${ARGS[@]}")"
 
-CT_IP=$(pct exec "$CTID" -- hostname -I 2>/dev/null | awk '{print $1}')
+CT_IP=$(pct exec "$CTID" -- hostname -I 2>/dev/null | awk '{print $1}' || true)
 
 cat <<EOF
 
