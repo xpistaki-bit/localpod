@@ -82,8 +82,15 @@ async function readMeta(full, rel) {
   return meta;
 }
 
+let rescanRequested = false;
+
 export async function scanLibrary() {
-  if (status.scanning) return scanStatus();
+  // A scan is already running (e.g. two uploads in a row): run once more right after it,
+  // so files that arrived during the current scan are not missed.
+  if (status.scanning) {
+    rescanRequested = true;
+    return scanStatus();
+  }
   status.scanning = true;
   status.lastError = null;
   const started = Date.now();
@@ -126,6 +133,10 @@ export async function scanLibrary() {
     status.scanning = false;
     status.lastScanAt = Date.now();
     status.lastScanDurationMs = Date.now() - started;
+  }
+  if (rescanRequested) {
+    rescanRequested = false;
+    return scanLibrary();
   }
   return scanStatus();
 }

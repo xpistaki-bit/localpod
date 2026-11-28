@@ -37,7 +37,8 @@ function checkPassword(pw) {
 
 function normalizeEmail(email) {
   const e = String(email || '').trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new HttpError(400, 'Please enter a valid e-mail address');
+  // A dot in the domain is not required, so service accounts like "tubepod@local" work.
+  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*$/.test(e)) throw new HttpError(400, 'Please enter a valid e-mail address');
   return e;
 }
 

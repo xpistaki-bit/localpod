@@ -2,6 +2,12 @@
 
 The version is shown at the bottom of the sidebar in the web app and by `localpod version`.
 
+## v1.2.0 – 2026-11-28
+
+- **Accounts:** e-mail addresses without a dot in the domain are accepted, so service accounts such as `tubepod@local` can be created (web app and CLI)
+- **Library:** an upload or rescan during a running scan is no longer skipped – LocalPod scans once more right after the current scan, so uploaded files appear within seconds
+- **Docs:** uploading from other tools (e.g. tubepod): writable music folder (incl. switching a read-only Proxmox mount), dedicated account, configuration and the API calls used
+
 ## v1.1.4 – 2026-11-28
 
 - **Docs:** changing the container's IP from DHCP to static – router reservation or `pct set … -net0` on the Proxmox CLI (keeping the MAC address), and what must be updated afterwards (Cloudflare Tunnel route)

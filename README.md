@@ -330,6 +330,44 @@ data:
 
 Stop it again with `media_content_id: pause`. Use the playlist name exactly as in the web app (text commands are not misheard, so no voice alias is needed).
 
+## Uploading from other tools (e.g. tubepod)
+
+Other programs in your network can put MP3s into LocalPod through the same web API the browser uses – for example **tubepod**, a self-hosted converter that uploads its results directly into a LocalPod playlist.
+
+**1. Music folder must be writable.** Uploads are written to `uploads/<sub-folder>/` inside the music folder.
+- Music inside the container (installer default, no host folder): nothing to do.
+- Host folder mounted read-only (`MUSIC_WRITABLE=0` in the Proxmox installer): remount it writable on the Proxmox host and restart the container:
+  ```bash
+  pct config 109 | grep ^mp0                       # e.g. mp0: /mnt/pve/nas/music,mp=/mnt/music,ro=1
+  pct set 109 -mp0 /mnt/pve/nas/music,mp=/mnt/music # same line without ro=1
+  pct reboot 109
+  ```
+  In an unprivileged container the folder must also be writable for host UID 100000 (container root).
+- Manual Docker install: remove `:ro` from the music volume in `docker-compose.yml`.
+
+**2. Create a dedicated account** for the tool – a normal (non-admin) account is enough; addresses without a dot such as `tubepod@local` are allowed:
+- Web app: **My Account → Add user** (as administrator), or
+- CLI: `pct exec 109 -- localpod create-user tubepod@local 'a-long-password'`
+
+**3. Configure the tool** with the LAN address of LocalPod and that account, e.g. for tubepod in `/etc/tubepod.env`:
+```ini
+LOCALPOD_URL=http://192.168.50.168:3000   # LocalPod as reachable from the tool
+LOCALPOD_EMAIL=tubepod@local
+LOCALPOD_PASSWORD=a-long-password
+LOCALPOD_FOLDER=youtube                   # → uploads/youtube/
+```
+Tip: a *folder playlist* on `uploads/youtube` automatically contains everything the tool uploads.
+
+**API used** (all requests need the header `X-Requested-With: localpod`; the session cookie comes from the login):
+
+| Request | Purpose |
+|---|---|
+| `POST /api/auth/login` `{"email","password"}` | sign in, returns the session cookie |
+| `POST /api/upload?folder=<sub-folder>` (multipart field `files`) | upload MP3/M4A/AAC, returns `{"uploaded":["uploads/<sub-folder>/<file>"]}` and starts a library scan |
+| `GET /api/tracks/<id>` | check whether the scan has picked up the file; `id` = first 16 hex characters of SHA-1 of the relative path |
+| `POST /api/rescan` | start a scan manually |
+| `GET/POST /api/playlists`, `GET/PUT /api/playlists/<id>` | list, create and update playlists (`trackIds` = manual track list) |
+
 ## Accounts and password reset
 
 - The first registered account is the administrator. Admins can add users, grant admin rights and delete users under **My Account**.

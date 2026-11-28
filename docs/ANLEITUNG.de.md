@@ -181,6 +181,36 @@ data:
 
 Stoppen mit `media_content_id: pause`. Den Playlist-Namen genau wie in der Weboberfläche schreiben (Textbefehle werden nicht verhört, ein Sprach-Alias ist nicht nötig).
 
+## Hochladen aus anderen Programmen (z. B. tubepod)
+
+Andere Programme im Heimnetz können MP3s über dieselbe Web-Schnittstelle wie der Browser in LocalPod ablegen – zum Beispiel **tubepod**, ein selbst gehosteter Konverter, der seine Ergebnisse direkt in eine LocalPod-Playlist hochlädt.
+
+**1. Musikordner muss beschreibbar sein.** Uploads landen in `uploads/<Unterordner>/` im Musikordner.
+- Musik liegt im Container (Installer-Standard, kein Host-Ordner): nichts zu tun.
+- Host-Ordner nur lesbar eingebunden (`MUSIC_WRITABLE=0` im Proxmox-Installer): auf dem Proxmox-Host beschreibbar neu einbinden und Container neu starten:
+  ```bash
+  pct config 109 | grep ^mp0                       # z. B. mp0: /mnt/pve/nas/musik,mp=/mnt/music,ro=1
+  pct set 109 -mp0 /mnt/pve/nas/musik,mp=/mnt/music # dieselbe Zeile ohne ro=1
+  pct reboot 109
+  ```
+  Im unprivilegierten Container muss der Ordner zusätzlich für Host-UID 100000 (Container-root) beschreibbar sein.
+- Manuelle Docker-Installation: in `docker-compose.yml` beim Musik-Volume `:ro` entfernen.
+
+**2. Eigenes Konto anlegen** – ein normales Konto (kein Admin) reicht; Adressen ohne Punkt wie `tubepod@local` sind erlaubt:
+- Weboberfläche: **My Account → Add user** (als Administrator), oder
+- CLI: `pct exec 109 -- localpod create-user tubepod@local 'ein-langes-passwort'`
+
+**3. Programm konfigurieren** mit der LAN-Adresse von LocalPod und diesem Konto, z. B. für tubepod in `/etc/tubepod.env`:
+```ini
+LOCALPOD_URL=http://192.168.50.168:3000   # LocalPod, wie es vom Programm aus erreichbar ist
+LOCALPOD_EMAIL=tubepod@local
+LOCALPOD_PASSWORD=ein-langes-passwort
+LOCALPOD_FOLDER=youtube                   # → uploads/youtube/
+```
+Tipp: Eine *Ordner-Playlist* auf `uploads/youtube` enthält automatisch alles, was das Programm hochlädt.
+
+Die verwendeten API-Aufrufe stehen im englischen [README](../README.md#uploading-from-other-tools-eg-tubepod).
+
 ## Passwort vergessen
 
 - **Mit E-Mail:** `SMTP_*` in `.env` eintragen → „Forgot password?“ schickt einen Link (1 Stunde gültig).
