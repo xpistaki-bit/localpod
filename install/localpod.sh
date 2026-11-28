@@ -21,7 +21,9 @@ wait_healthy() {
   return 1
 }
 
-# (Re)install the /usr/local/bin/localpod shim pointing to this file
+# (Re)install the /usr/local/bin/localpod shim pointing to this file.
+# Also linked into /usr/bin: "pct exec <CTID> -- localpod" runs without PATH, and then
+# only /bin and /usr/bin are searched.
 install_shim() {
   cat > /usr/local/bin/localpod <<EOF
 #!/usr/bin/env bash
@@ -29,6 +31,7 @@ install_shim() {
 exec bash "$DIR/install/localpod.sh" "\$@"
 EOF
   chmod +x /usr/local/bin/localpod
+  ln -sf /usr/local/bin/localpod /usr/bin/localpod
 }
 
 case "${1:-help}" in

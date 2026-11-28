@@ -2,6 +2,10 @@
 
 The version is shown at the bottom of the sidebar in the web app and by `localpod version`.
 
+## v1.1.1 – 2026-11-28
+
+- **Fix:** `pct exec <CTID> -- localpod …` failed with *Failed to exec "localpod"* because `pct exec` runs without `PATH`. The helper is now also linked to `/usr/bin/localpod`.
+
 ## v1.1.0 – 2026-11-28
 
 - **Installers:** one-command Proxmox LXC installer (`install/install-proxmox.sh`) and Debian/Ubuntu installer (`install/install.sh`)
