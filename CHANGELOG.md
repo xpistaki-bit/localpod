@@ -2,6 +2,15 @@
 
 The version is shown at the bottom of the sidebar in the web app and by `localpod version`.
 
+## v1.1.3 – 2026-11-28
+
+- **Docs:** new section on Cloudflare country restrictions – symptoms, how to recognise blocked Amazon requests (Ireland) and the exact rule expression to exempt `/alexa`, `/stream/`, `/cover/`
+- **Docs:** Home Assistant example – start a playlist automatically via Alexa Media Player (`media_content_type: custom`)
+
+## v1.1.2 – 2026-11-28
+
+- **Docs:** the Skill ID is only displayed on the Alexa *Endpoint* page while *AWS Lambda ARN* is selected – documented how to copy it and then switch to HTTPS; exact field-by-field endpoint settings
+
 ## v1.1.1 – 2026-11-28
 
 - **Fix:** `pct exec <CTID> -- localpod …` failed with *Failed to exec "localpod"* because `pct exec` runs without `PATH`. The helper is now also linked to `/usr/bin/localpod`.

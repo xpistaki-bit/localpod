@@ -143,7 +143,32 @@ You need: a domain in your Cloudflare account and the **IP of the LocalPod conta
 
 Pitfalls:
 - Do **not** put Cloudflare Access (login wall) in front of `/alexa`, `/stream/*` and `/cover/*` – Amazon cannot log in. If you protect the web app with Access, add a *Bypass* policy for these paths.
-- *Bot Fight Mode* or WAF country rules can block Amazon's requests (they come from Amazon data centres, often in the US/Ireland). If Alexa says the skill doesn't respond, check *Security → Events* in Cloudflare and add a skip rule for these paths.
+- **Country restrictions / WAF rules** block Amazon – see the next section.
+
+#### Country restrictions (Cloudflare WAF) – important
+
+Many people restrict their domain to a few countries with a Cloudflare custom rule (action *Managed Challenge* or *Block*). **Amazon's servers are in other countries** – for German skills the requests to `/alexa` come from Amazon data centres in **Ireland** (in tests: `54.239.x.x`, `54.240.x.x`), partly from the US. Amazon cannot solve a challenge, so the skill fails:
+
+- the Alexa simulator shows *„Bei der Antwort des angeforderten Skill ist ein Problem aufgetreten“*,
+- the *JSON Output* column stays empty,
+- `localpod logs` shows nothing,
+- Cloudflare → **Security → Analytics → Events** lists *Managed Challenge* / *Block* for `localpod.example.com` from Ireland.
+
+**Fix:** exempt only the three paths Amazon needs – the web app keeps the country check.
+
+1. Cloudflare → your domain → **Security → Security rules** (older dashboards: *Security → WAF → Custom rules*) – works on the Free plan.
+2. Open your country rule → **Edit expression**.
+3. Keep your existing expression in parentheses and append:
+   ```
+   and not (http.host eq "localpod.example.com" and (starts_with(http.request.uri.path, "/alexa") or starts_with(http.request.uri.path, "/stream/") or starts_with(http.request.uri.path, "/cover/")))
+   ```
+   Example – a rule that only allows Germany and Greece:
+   ```
+   (not ip.src.country in {"DE" "GR"}) and not (http.host eq "localpod.example.com" and (starts_with(http.request.uri.path, "/alexa") or starts_with(http.request.uri.path, "/stream/") or starts_with(http.request.uri.path, "/cover/")))
+   ```
+4. **Save / Deploy**, then test again with `öffne local pod`.
+
+This is safe: `/alexa` only accepts requests signed by Amazon, and `/stream/` and `/cover/` only serve signed, expiring links. The Echo devices download the music themselves; at home they come from your own (allowed) IP anyway.
 
 ### Step 2 – Create the Alexa skill
 
@@ -160,12 +185,12 @@ You are now on the **Build** tab. All following settings are in the **left menu 
 | Interaction model | **Interaction Model → JSON Editor** | Delete the content, paste [`skill-package/interactionModels/custom/de-DE.json`](skill-package/interactionModels/custom/de-DE.json), click **Save** |
 | Invocation name (check only) | **Invocations → Skill Invocation Name** | Shows `local pod` after the JSON import. Change it here if Alexa mishears it, e.g. `meine musikbox` |
 | Audio playback | **Interfaces** | Switch on **Audio Player**, click **Save** |
-| Your server | **Endpoint** | Select **HTTPS**. *Default Region*: `https://localpod.example.com/alexa`. Certificate: *"My development endpoint is a sub-domain of a domain that has a wildcard certificate from a certificate authority"*. Click **Save** |
-| Skill ID | **Endpoint** (top of the page: *Your Skill ID*) | Click **Copy to Clipboard** – needed in step 3 |
+| Skill ID | **Endpoint** | The ID is only shown while **AWS Lambda ARN** is selected: click *AWS Lambda ARN* (don't save), next to *Your Skill ID* click **Copy to Clipboard** – needed in step 3 |
+| Your server | **Endpoint** | Now select **HTTPS**. Only fill in the first row: *Default Region* `https://localpod.example.com/alexa`, *Select SSL certificate type*: *"My development endpoint is a sub-domain of a domain that has a wildcard certificate from a certificate authority"*. Leave *North America*, *Europe and India* and *Far East* empty. Click **Save Endpoints** (top right) |
 
 Then click **Build skill** (button at the top of the Build page, or under *Interaction Model*). Wait until *Build Successful* appears. Build again whenever you change the JSON, the invocation name or the interfaces.
 
-> **Where is the Skill ID?** Two places: on the **Endpoint** page (*Your Skill ID*, with a copy button), and in the skill list (**Your Skills** at the top of the console → **Copy Skill ID** below the skill name). It looks like `amzn1.ask.skill.1a2b3c4d-…`.
+> **Where is the Skill ID?** It belongs to the skill, not to the endpoint type. On the **Endpoint** page it is only displayed while *AWS Lambda ARN* is selected – select it just to copy the ID, then switch back to *HTTPS*. Alternatively: **Your Skills** at the top of the console → **Copy Skill ID** below the skill name. It looks like `amzn1.ask.skill.1a2b3c4d-…`.
 
 **2.2 Enable testing** – top menu **Test** → set *Skill testing is enabled in* from *Off* to **Development**.
 
@@ -287,6 +312,22 @@ Follow **[Setup after installation](#setup-after-installation)** – it is the s
 | „Alexa, Wiederholung an/aus“ | Loop |
 
 Playback commands work without the skill name while Local Pod is playing.
+
+## Home Assistant: start a playlist automatically
+
+With the [Alexa Media Player](https://github.com/alandtse/alexa_media_player) integration, Home Assistant can send a text command to an Echo as if it had been spoken. Example action – e.g. in a presence automation for the guest toilet:
+
+```yaml
+action: media_player.play_media
+target:
+  entity_id: media_player.echo_gwc
+data:
+  media:
+    media_content_type: custom
+    media_content_id: sage local pod spiele die playlist GWC
+```
+
+Stop it again with `media_content_id: pause`. Use the playlist name exactly as in the web app (text commands are not misheard, so no voice alias is needed).
 
 ## Accounts and password reset
 
