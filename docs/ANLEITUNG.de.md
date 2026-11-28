@@ -10,7 +10,7 @@ In der Shell des Proxmox-Hosts:
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/xpistaki-bit/localpod/master/install/install-proxmox.sh)"
 ```
 
-Das Skript legt einen unprivilegierten Debian-LXC-Container an, bindet auf Wunsch einen Musikordner des Hosts ein (z. B. `/mnt/pve/nas-musik`), installiert Docker und LocalPod und zeigt am Ende die Adresse der Weboberfläche. Danach weiter mit Cloudflare Tunnel und Alexa-Skill (unten).
+Das Skript legt einen unprivilegierten Debian-LXC-Container an, bindet auf Wunsch einen Musikordner des Hosts ein (z. B. `/mnt/pve/nas-musik`), installiert Docker und LocalPod und zeigt am Ende die Adresse der Weboberfläche. Danach weiter mit **[Einrichtung nach der Installation](#einrichtung-nach-der-installation)** (Cloudflare Tunnel, Alexa-Skill, Skill-ID).
 
 Hilfsbefehl im Container (`pct enter <CTID>` oder `pct exec <CTID> -- localpod …`):
 
@@ -32,7 +32,7 @@ apt update && apt install -y git curl && curl -fsSL https://get.docker.com | sh
 git clone https://github.com/xpistaki-bit/localpod.git
 cd localpod
 cp .env.example .env
-nano .env          # MUSIC_PATH, PUBLIC_BASE_URL (später ALEXA_SKILL_ID)
+nano .env          # MUSIC_PATH; PUBLIC_BASE_URL und ALEXA_SKILL_ID siehe Einrichtung
 docker compose up -d --build
 ```
 
@@ -44,29 +44,100 @@ Weboberfläche: `http://<IP>:3000`. Beim ersten Aufruf registrierst du dich – 
 - **Unprivilegierter LXC:** Freigabe auf dem Proxmox-Host mounten und durchreichen: `pct set <CT-ID> -mp0 /mnt/pve/nas-music,mp=/mnt/music`
 - **Google Drive:** `rclone mount gdrive:Musik /mnt/music --vfs-cache-mode full --allow-other`
 
-## Öffentlich erreichbar machen (Cloudflare Tunnel)
+## Einrichtung nach der Installation
 
-Alexa lädt die MP3s immer übers Internet. Public Hostname `localpod.deine-domain.de` → `http://<IP>:3000`.
-Mit dem Home-Assistant-Add-on *Cloudflared*:
+Gilt für alle Installationswege. Dauer etwa 15 Minuten.
 
-```yaml
-additional_hosts:
-  - hostname: localpod.deine-domain.de
-    service: http://192.168.x.y:3000
+### Warum LocalPod aus dem Internet erreichbar sein muss – auch wenn die Echos im LAN sind
+
+Der Echo spricht nicht direkt mit LocalPod. Bei *„Alexa, sage Local Pod, spiele …“* passiert Folgendes:
+
+1. Der Echo schickt deine Sprache an die **Amazon-Cloud**.
+2. Die Amazon-Cloud ruft deinen Server unter `https://<deine-domain>/alexa` auf und fragt, was zu tun ist. **Diese Anfrage kommt aus dem Internet.** Dein Server muss dort also mit gültigem HTTPS-Zertifikat erreichbar sein.
+3. Dein Server antwortet mit einem signierten Link zur MP3, und der Echo lädt die Musik über diesen HTTPS-Link.
+
+Um Schritt 2 kommt man bei einem eigenen Skill nicht herum. Der **Cloudflare Tunnel** macht das ohne Portfreigabe am Router. Ohne Anmeldung nutzbar sind nur der Skill-Endpunkt und die signierten, ablaufenden Musik-Links; die Weboberfläche ist durch dein Konto geschützt.
+
+### Schritt 1 – LocalPod über Cloudflare Tunnel veröffentlichen
+
+Du brauchst eine Domain in deinem Cloudflare-Konto und die **IP des LocalPod-Containers** (zeigt der Installer an, oder auf dem Proxmox-Host: `pct exec <CTID> -- hostname -I`). Im Beispiel: `192.168.50.168` und `localpod.deine-domain.de`.
+
+**Weg A – Home-Assistant-Add-on *Cloudflared*** (Tunnel wird vom Add-on verwaltet):
+
+1. Home Assistant → **Einstellungen → Add-ons → Cloudflared → Konfiguration**.
+2. Bei *Additional hosts* eintragen (YAML-Modus: ⋮ → *Als YAML bearbeiten*):
+   ```yaml
+   additional_hosts:
+     - hostname: localpod.deine-domain.de
+       service: http://192.168.50.168:3000
+   ```
+3. **Speichern** und das Add-on **neu starten**. Den DNS-Eintrag legt das Add-on selbst an.
+
+> Steht in der Add-on-Konfiguration ein `tunnel_token`, wird der Tunnel im Cloudflare-Dashboard verwaltet und `additional_hosts` ignoriert – dann Weg B mit diesem Tunnel.
+
+**Weg B – Cloudflare-Dashboard:**
+
+1. <https://dash.cloudflare.com> → **Zero Trust → Networks → Tunnels** → deinen Tunnel auswählen.
+2. Reiter **Routes** (ältere Oberfläche: *Public Hostname*) → **Add route → Published application**.
+3. *Subdomain* `localpod`, *Domain* `deine-domain.de`, *Service type* **HTTP**, *URL* `192.168.50.168:3000` → **Save**. Der DNS-Eintrag wird automatisch angelegt.
+
+**Test:** Am Handy WLAN aus, dann `https://localpod.deine-domain.de/health` öffnen → muss `{"ok":true}` zeigen.
+
+Stolperfallen:
+- **Kein Cloudflare Access** (Login-Seite) vor `/alexa`, `/stream/*`, `/cover/*` – Amazon kann sich nicht anmelden.
+- **WAF-Länderregeln / Bot Fight Mode** können Amazon blockieren (Anfragen kommen aus Amazon-Rechenzentren, oft USA/Irland). Wenn Alexa sagt, der Skill antwortet nicht: in Cloudflare unter *Security → Events* nachsehen und für diese Pfade eine Ausnahme-Regel anlegen.
+
+### Schritt 2 – Alexa-Skill anlegen
+
+<https://developer.amazon.com/alexa/console/ask> öffnen, mit **demselben Amazon-Konto wie die Echos** anmelden.
+
+**2.1 Skill erstellen** – **Create Skill**: Name `Local Pod`, Sprache **German (DE)**, *Other* → **Custom** → **Provision your own** → **Start from scratch** → **Create Skill**.
+
+Du bist jetzt im Reiter **Build**. Alles Weitere findest du im **linken Menü unter CUSTOM**:
+
+| Was | Linkes Menü | Was tun |
+|---|---|---|
+| Sprachmodell | **Interaction Model → JSON Editor** | Inhalt löschen, [`de-DE.json`](../skill-package/interactionModels/custom/de-DE.json) einfügen, **Save** |
+| Aufrufname (nur prüfen) | **Invocations → Skill Invocation Name** | Zeigt nach dem Import `local pod`. Hier ändern, falls Alexa es schlecht versteht |
+| Audio-Wiedergabe | **Interfaces** | **Audio Player** einschalten, **Save** |
+| Dein Server | **Endpoint** | **HTTPS** wählen, *Default Region*: `https://localpod.deine-domain.de/alexa`, Zertifikat: „…sub-domain of a domain that has a wildcard certificate from a certificate authority“, **Save** |
+| Skill-ID | **Endpoint** (oben: *Your Skill ID*) | **Copy to Clipboard** – brauchst du in Schritt 3 |
+
+Danach **Build skill** klicken (Button oben auf der Build-Seite) und auf *Build Successful* warten. Nach jeder Änderung an JSON, Aufrufname oder Interfaces erneut bauen.
+
+> **Wo ist die Skill-ID?** An zwei Stellen: auf der Seite **Endpoint** (*Your Skill ID*, mit Kopier-Button) und in der Skill-Liste (oben **Your Skills** → unter dem Skill-Namen **Copy Skill ID**). Sie sieht aus wie `amzn1.ask.skill.1a2b3c4d-…`.
+
+**2.2 Testen freischalten** – oben Reiter **Test** → *Skill testing is enabled in* von *Off* auf **Development**.
+
+### Schritt 3 – LocalPod die Adresse und die Skill-ID mitteilen
+
+LocalPod liest seine Einstellungen aus der Datei **`.env`**. Zwei Werte trägst du ein:
+
+| Einstellung | Beispiel | Wozu |
+|---|---|---|
+| `PUBLIC_BASE_URL` | `https://localpod.deine-domain.de` | daraus baut LocalPod die Musik-Links für den Echo |
+| `ALEXA_SKILL_ID` | `amzn1.ask.skill.1a2b…` | LocalPod nimmt dann nur Anfragen von **deinem** Skill an |
+
+**Mit dem Proxmox-Installer installiert** – du musst nichts mit Docker machen:
+
+```bash
+# auf dem Proxmox-Host
+pct enter 109          # 109 = deine Container-ID
+localpod config        # öffnet die .env im Editor
 ```
 
-Kein Cloudflare Access vor `/alexa`, `/stream/*`, `/cover/*`. Test von unterwegs: `https://localpod.deine-domain.de/health` → `{"ok":true}`.
+Die zwei Zeilen anpassen, mit **Strg+O, Enter** speichern, mit **Strg+X** beenden. `localpod config` startet LocalPod danach automatisch mit den neuen Werten neu. Mit `exit` verlässt du den Container.
 
-## Alexa-Skill anlegen
+> **Warum Docker, wenn ich ein LXC habe?** Der LXC-Container ist nur der kleine Linux-Rechner. Darin läuft LocalPod als Docker-Container – so funktionieren Installation und Updates überall gleich (`localpod update` holt die neue Version und baut sie neu). Der Installer hat beides eingerichtet; der Befehl `localpod` erledigt die Docker-Befehle für dich, `docker compose` brauchst du nicht direkt. Die Dateien liegen im LXC unter `/opt/localpod`.
 
-1. <https://developer.amazon.com/alexa/console/ask> mit **demselben Amazon-Konto wie die Echos** → *Create Skill*: Name *Local Pod*, Deutsch (DE), *Custom*, *Provision your own*, *Start from scratch*.
-2. *Interaction Model → JSON Editor*: `skill-package/interactionModels/custom/de-DE.json` einfügen → *Save* → *Build skill*.
-3. *Interfaces*: **Audio Player** an → *Save* → nochmal *Build skill*.
-4. *Endpoint*: HTTPS `https://localpod.deine-domain.de/alexa`, Zertifikat „…sub-domain of a domain that has a wildcard certificate…“.
-5. Skill-ID in `.env` → `ALEXA_SKILL_ID=…` → `docker compose up -d`.
-6. Reiter *Test* → **Development**. Im Simulator „öffne local pod“ testen.
+**Manuelle Installation:** `.env` im Projektordner bearbeiten, dann `docker compose up -d`.
 
-Der Skill steht dann automatisch auf allen Echos des Kontos bereit (Alexa-App → Mehr → Skills und Spiele → Deine Skills → Dev). Veröffentlichen ist nicht nötig. Andere Amazon-Konten: als Beta-Tester einladen.
+### Schritt 4 – Testen
+
+1. Developer Console → Reiter **Test** → `öffne local pod` eintippen oder sprechen → die Begrüßung muss kommen.
+2. In der Weboberfläche eine Playlist anlegen und zum Echo sagen: *„Alexa, sage Local Pod, spiele die Playlist …“*.
+
+Der Skill steht dann auf allen Echos dieses Amazon-Kontos bereit (Alexa-App → Mehr → Skills und Spiele → Deine Skills → Dev). Veröffentlichen ist nicht nötig. Andere Amazon-Konten lädst du unter **Distribution → Availability** als Beta-Tester ein.
 
 ## Passwort vergessen
 
