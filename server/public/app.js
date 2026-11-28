@@ -64,7 +64,7 @@ function showMenu(anchor, items) {
   const m = $('#menu');
   m.innerHTML = items.map((it, i) => (it.heading
     ? `<div class="label">${esc(it.heading)}</div>`
-    : `<button data-i="${i}">${esc(it.label)}</button>`)).join('');
+    : `<button data-i="${i}"${it.danger ? ' class="danger"' : ''}>${esc(it.label)}</button>`)).join('');
   m.hidden = false;
   const r = anchor.getBoundingClientRect();
   const w = m.offsetWidth;
@@ -82,14 +82,30 @@ const hideMenu = () => { $('#menu').hidden = true; };
 document.addEventListener('click', (e) => { if (!e.target.closest('#menu') && !e.target.closest('[data-menu]')) hideMenu(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideMenu(); });
 
-async function trackMenu(anchor, track) {
+async function trackMenu(anchor, track, onDeleted) {
   const playlists = await api('playlists');
   showMenu(anchor, [
     { label: '▶  Preview in browser', action: () => preview(track) },
     { heading: 'Add to playlist' },
     ...(playlists.length ? playlists.map((p) => ({ label: `＋  ${p.name}`, action: () => addToPlaylist(p.id, [track]) }))
       : [{ label: 'Create a playlist first…', action: () => { location.hash = '#/playlists'; } }]),
+    ...(S.me?.isAdmin ? [
+      { heading: 'Manage' },
+      { label: '🗑  Delete song…', danger: true, action: () => deleteTrack(track, onDeleted) },
+    ] : []),
   ]);
+}
+
+async function deleteTrack(track, onDeleted) {
+  const ok = confirm(`Delete “${trackLabel(track)}” permanently?\n\n`
+    + `The file ${track.path} is removed from your music folder and from all playlists. This cannot be undone.`);
+  if (!ok) return;
+  try {
+    await api(`tracks/${track.id}`, { method: 'DELETE' });
+    if (!$('#audio').paused && $('#audio').src.includes(track.id)) $('#playerClose').click();
+    toast(`Deleted “${track.title}”`);
+    if (onDeleted) onDeleted();
+  } catch (err) { toast(err.message, true); }
 }
 
 async function addToPlaylist(playlistId, tracks) {
@@ -160,6 +176,7 @@ function render(title, crumbs, html) {
   $('#pageTitle').textContent = title;
   $('#crumbs').innerHTML = ['<a href="#/recent">Home</a>', ...crumbs.map((c, i) => (i === crumbs.length - 1
     ? `<span class="cur">${esc(c.label)}</span>` : `<a href="${c.href}">${esc(c.label)}</a>`))].join(' &nbsp;»&nbsp; ');
+  $('#view').onclick = null; // drop handlers of the previous page
   $('#view').innerHTML = html;
 }
 
@@ -308,7 +325,7 @@ async function viewRecent() {
     const p = e.target.closest('[data-play]');
     if (p) return preview(items[Number(p.dataset.play)]);
     const b = e.target.closest('[data-menu]');
-    if (b) trackMenu(b, items[Number(b.dataset.menu)]);
+    if (b) trackMenu(b, items[Number(b.dataset.menu)], viewRecent);
   };
 }
 
@@ -575,7 +592,7 @@ async function viewLibrary() {
     if (!b) return;
     const t = items[Number(b.closest('li').dataset.i)];
     if (b.dataset.act === 'play') preview(t);
-    else trackMenu(b, t);
+    else trackMenu(b, t, () => { search(); api('status').then(showStatus).catch(() => {}); });
   };
 
   const waitScan = async () => {

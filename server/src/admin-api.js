@@ -4,7 +4,7 @@ import path from 'node:path';
 import multer from 'multer';
 import { config } from './config.js';
 import {
-  AUDIO_TYPES, scanLibrary, scanStatus, searchTracks, listFolders, getTrack,
+  AUDIO_TYPES, scanLibrary, scanStatus, searchTracks, listFolders, getTrack, deleteTrackFile,
 } from './library.js';
 import {
   listPlaylists, getPlaylist, createPlaylist, updatePlaylist, deletePlaylist, findBestMatch,
@@ -66,6 +66,12 @@ export function adminRouter() {
   });
   r.get('/tracks/:id/stream', sendTrack);
   r.get('/tracks/:id/cover', wrap(sendCover));
+  // Delete a song: removes the file from the music folder (administrators only)
+  r.delete('/tracks/:id', wrap(async (req, res) => {
+    if (!req.user?.isAdmin) return res.status(403).json({ error: 'Only administrators can delete songs' });
+    const t = await deleteTrackFile(req.params.id);
+    return t ? res.status(204).end() : res.status(404).json({ error: 'Not found' });
+  }));
 
   r.get('/playlists', (req, res) => res.json(listPlaylists()));
   r.post('/playlists', wrap((req, res) => res.status(201).json(createPlaylist(req.body || {}))));

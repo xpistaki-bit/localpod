@@ -118,7 +118,7 @@ ask MUSIC_HOST_PATH "Music folder on the host" "$MUSIC_HOST_PATH"
 if [[ -n "$MUSIC_HOST_PATH" ]]; then
   [[ -d "$MUSIC_HOST_PATH" ]] || die "Folder $MUSIC_HOST_PATH does not exist on this host."
   if [[ -z "$MUSIC_WRITABLE" ]]; then
-    if yesno "Allow uploads from the web app into this folder (read/write)?" n; then MUSIC_WRITABLE=1; else MUSIC_WRITABLE=0; fi
+    if yesno "Allow uploads and deleting songs from the web app (read/write)?" n; then MUSIC_WRITABLE=1; else MUSIC_WRITABLE=0; fi
   fi
 fi
 ask PUBLIC_URL "Public HTTPS URL, e.g. https://localpod.example.com (empty = later)" "$PUBLIC_URL"

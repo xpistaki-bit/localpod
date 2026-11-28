@@ -179,6 +179,35 @@ export function listFolders() {
   return [...set].sort((a, b) => a.localeCompare(b, 'de'));
 }
 
+/**
+ * Deletes a track's file from the music folder and removes it from the library,
+ * all playlists and the play history. Returns the deleted track or null.
+ */
+export async function deleteTrackFile(id) {
+  const t = getTrack(id);
+  if (!t) return null;
+  const abs = path.resolve(config.musicDir, t.path);
+  if (!abs.startsWith(config.musicDir + path.sep)) {
+    throw Object.assign(new Error('Invalid file path'), { status: 400 });
+  }
+  try {
+    await fs.unlink(abs);
+  } catch (e) {
+    if (['EROFS', 'EACCES', 'EPERM'].includes(e.code)) {
+      throw Object.assign(new Error('The music folder is read-only for LocalPod, so the file could not be deleted. '
+        + 'Mount the folder writable to delete songs from the web app.'), { status: 409 });
+    }
+    if (e.code !== 'ENOENT') throw e; // already gone: just clean up the database
+  }
+  db.transaction(() => {
+    db.prepare('DELETE FROM tracks WHERE id = ?').run(id);
+    db.prepare('DELETE FROM playlist_tracks WHERE track_id = ?').run(id);
+    db.prepare('DELETE FROM play_history WHERE track_id = ?').run(id);
+  })();
+  console.log(`[library] deleted ${t.path}`);
+  return t;
+}
+
 export async function readCover(track) {
   try {
     const m = await parseFile(path.join(config.musicDir, track.path), { duration: false });

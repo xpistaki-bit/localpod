@@ -19,7 +19,7 @@ No subscription, no cloud storage, no limits on playlists or files.
 - **Resume where you left off**, per Echo device
 - Next / previous / shuffle / repeat, Echo buttons and Echo Show cover art
 - **Recently played** history
-- Browser **uploads**, library search, preview player
+- Browser **uploads**, library search, preview player, **delete songs** (admins)
 - **Accounts** with e-mail + password, first account becomes admin, user management
 - **Password reset** via e-mail (optional SMTP) or on the server shell
 - Secure by default: Amazon request signatures are verified, stream links are signed and expire
@@ -69,7 +69,7 @@ CTID=120 MUSIC_HOST_PATH=/mnt/pve/nas/music PUBLIC_URL=https://localpod.example.
 | `BRIDGE` / `VLAN` | `vmbr0` / – | |
 | `NET_IP` / `NET_GW` | `dhcp` / – | e.g. `192.168.1.50/24` and `192.168.1.1` |
 | `MUSIC_HOST_PATH` | – | host folder mounted to `/mnt/music` |
-| `MUSIC_WRITABLE` | `0` | `1` = allow browser uploads into that folder |
+| `MUSIC_WRITABLE` | `0` | `1` = allow browser uploads and deleting songs in that folder |
 | `PUBLIC_URL` | – | public HTTPS address (can be set later) |
 | `UNATTENDED` | `0` | `1` = no questions |
 
@@ -193,6 +193,7 @@ Tip: if Alexa mishears "local pod", change `invocationName` in the JSON (e.g. `m
 ### 6. Add music and playlists
 
 - Copy files into your music folder and press **Rescan** in the *Library* (it also rescans hourly) – or upload in the browser.
+- Administrators can delete a song via the **⋮** menu in the *Library*. This removes the file from the music folder and from all playlists (the folder must be writable for LocalPod).
 - **Playlists → Create new Playlist**, then add tracks from the library and/or include a whole folder.
 - Add **voice aliases** if Alexa understands a name differently (e.g. "Achtziger" for "80er").
 
