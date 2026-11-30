@@ -76,6 +76,12 @@ CREATE TABLE IF NOT EXISTS play_history (
 );
 CREATE INDEX IF NOT EXISTS idx_history_time ON play_history(played_at);
 
+CREATE TABLE IF NOT EXISTS settings (
+  key        TEXT PRIMARY KEY,           -- e.g. LOG_ALEXA, see settings.js
+  value      TEXT NOT NULL,              -- JSON
+  updated_at INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS device_state (
   device_id  TEXT PRIMARY KEY,
   state      TEXT NOT NULL,

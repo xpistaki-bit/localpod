@@ -2,6 +2,17 @@
 
 The version is shown at the bottom of the sidebar in the web app and by `localpod version`.
 
+## v1.3.1 – 2026-11-30
+
+- New setting **Announce what is played** (`ANNOUNCE_PLAYBACK`, Settings page or `.env`): off = the music starts without „Ich spiele die Playlist …“
+
+## v1.3.0 – 2026-11-29
+
+- **Settings page** for administrators: public URL, Skill ID, greeting name, stream link validity, rescan interval, upload folder, registration, session length, SMTP (with test e-mail) and Alexa request logging can be changed in the web app – effective immediately, without restart. Values set there override `.env`; *Reset* returns to the `.env` value
+- **Live log** and system information on the Settings page – no shell needed for troubleshooting
+- The Skill ID is now checked per request, so it can be changed at runtime; requests for other skills are logged
+- **Docs:** known limitation with Alexa+ (Early Access) – skill rejected on Alexa+ devices; no playback on another device via „… auf Echo X“
+
 ## v1.2.0 – 2026-11-28
 
 - **Accounts:** e-mail addresses without a dot in the domain are accepted, so service accounts such as `tubepod@local` can be created (web app and CLI)

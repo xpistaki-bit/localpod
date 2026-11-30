@@ -141,9 +141,15 @@ export async function scanLibrary() {
   return scanStatus();
 }
 
+let scanTimer = null;
+
+/** (Re)starts the periodic rescan with the current SCAN_INTERVAL_MIN. */
 export function startScanScheduler() {
+  if (scanTimer) clearInterval(scanTimer);
+  scanTimer = null;
   if (config.scanIntervalMin > 0) {
-    setInterval(() => scanLibrary().catch(() => {}), config.scanIntervalMin * 60_000).unref();
+    scanTimer = setInterval(() => scanLibrary().catch(() => {}), config.scanIntervalMin * 60_000);
+    scanTimer.unref();
   }
 }
 

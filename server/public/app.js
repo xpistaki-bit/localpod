@@ -146,6 +146,7 @@ async function route() {
   }
   S.lastHash = location.hash;
   hideMenu();
+  clearInterval(S.logTimer);
   const [page, arg] = r.parts;
   const authPages = ['login', 'register', 'forgot', 'reset'];
 
@@ -161,10 +162,11 @@ async function route() {
   $('#landing').hidden = true;
   $('#authOverlay').hidden = true;
   $('#app').hidden = false;
+  $$('[data-admin-only]').forEach((el) => { el.hidden = !S.me.isAdmin; });
   if (!page || authPages.includes(page)) { location.replace('#/recent'); return; }
   $$('.side-nav a[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === page));
   window.scrollTo(0, 0);
-  const views = { recent: viewRecent, playlists: arg ? () => viewPlaylist(Number(arg)) : viewPlaylists, library: viewLibrary, help: viewHelp, account: viewAccount };
+  const views = { recent: viewRecent, playlists: arg ? () => viewPlaylist(Number(arg)) : viewPlaylists, library: viewLibrary, help: viewHelp, account: viewAccount, settings: viewSettings };
   try {
     await (views[page] || viewRecent)();
   } catch (e) {
@@ -664,8 +666,9 @@ function viewHelp() {
     <h2>Something doesn't play?</h2>
     <ul>
       <li>Alexa fetches the music over the internet, so <code>PUBLIC_BASE_URL</code> must be reachable via HTTPS from outside your network.</li>
-      <li>Set <code>LOG_ALEXA=true</code> and check <code>docker compose logs -f localpod</code>.</li>
+      <li>Administrators: turn on <b>Log Alexa requests</b> under <b>Settings</b> and watch the live log there.</li>
       <li>Multi-room speaker groups are not supported by Alexa for custom skills.</li>
+      <li>Echo devices with <b>Alexa+</b> (Early Access) currently reject custom audio skills (“wird auf diesem Gerät leider nicht unterstützt”). Devices with the classic Alexa work.</li>
     </ul>
   </div>`);
 }
@@ -755,6 +758,168 @@ function renderUsers({ users, registration }) {
       else toast('Account created');
     } catch (err) { toast(err.message, true); }
   };
+}
+
+/* ------------------------------------------------------------------ view: Settings (admins) */
+
+const SRC_LABEL = { web: 'set here', env: 'from .env', default: 'default' };
+
+async function viewSettings() {
+  if (!S.me.isAdmin) { location.hash = '#/recent'; return; }
+  const data = await api('settings');
+  renderSettings(data);
+  startLogPolling();
+}
+
+function settingInput(s) {
+  const id = `set_${s.key}`;
+  switch (s.type) {
+    case 'bool':
+      return `<label class="switch" style="margin:0"><input type="checkbox" id="${id}" data-key="${s.key}" ${s.value ? 'checked' : ''}><span></span></label>`;
+    case 'enum':
+      return `<select id="${id}" data-key="${s.key}">${s.options.map((o) => `<option ${o === s.value ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    case 'int':
+      return `<input type="number" id="${id}" data-key="${s.key}" value="${esc(s.value)}" ${s.min != null ? `min="${s.min}"` : ''} ${s.max != null ? `max="${s.max}"` : ''}>`;
+    case 'secret':
+      return `<input type="password" id="${id}" data-key="${s.key}" autocomplete="new-password" placeholder="${s.isSet ? '•••••••• (set – leave empty to keep)' : 'not set'}">`;
+    default:
+      return `<input type="text" id="${id}" data-key="${s.key}" value="${esc(s.value)}" spellcheck="false">`;
+  }
+}
+
+function renderSettings({ settings, info }) {
+  S.settings = settings;
+  const groups = [...new Set(settings.map((s) => s.group))];
+  render('Settings', [{ label: 'Settings' }], `
+    <p class="muted" style="margin-top:-8px">Values set here override the <code>.env</code> file and take effect immediately – no restart needed.
+      <b>Reset</b> returns a value to what <code>.env</code> (or the default) says. Settings like port, music folder or signature check stay in <code>.env</code>.</p>
+    <form id="settingsForm">
+      ${groups.map((g) => `
+        <div class="panel settings-group">
+          <h2>${esc(g)}</h2>
+          ${settings.filter((s) => s.group === g).map((s) => `
+            <div class="setting" data-row="${s.key}">
+              <div class="s-label">${esc(s.label)}<div class="muted small">${esc(s.key)}</div></div>
+              <div>${settingInput(s)}</div>
+              <div class="s-side">
+                <span class="src ${s.source}" title="${s.source === 'web' && s.type !== 'secret' ? `.env / default: ${esc(String(s.envValue ?? ''))}` : ''}">${SRC_LABEL[s.source]}</span>
+                ${s.source === 'web' ? `<button type="button" class="icon" data-reset="${s.key}" title="Back to the .env value">Reset</button>` : ''}
+              </div>
+              ${s.help ? `<div class="s-help">${esc(s.help)}</div>` : ''}
+            </div>`).join('')}
+          ${g.startsWith('E-mail') ? `<div class="row" style="margin-top:12px"><button type="button" id="testMail">Send test e-mail to ${esc(S.me.email)}</button><span id="mailResult" class="muted small"></span></div>` : ''}
+        </div>`).join('')}
+      <div class="save-bar" id="saveBar" hidden>
+        <span class="muted small" id="dirtyCount"></span>
+        <button type="button" id="discardBtn">Discard</button>
+        <button type="submit" class="primary">Save changes</button>
+      </div>
+    </form>
+
+    <div class="two-col section">
+      <div class="panel">
+        <div class="row"><h2 style="margin:0">Log</h2><span class="spacer"></span>
+          <label class="check" style="margin:0"><input type="checkbox" id="logFollow" checked> follow</label>
+          <button type="button" id="logClear">Clear view</button></div>
+        <p class="muted small">Live output of the server (newest at the bottom). Turn on <b>Log Alexa requests</b> above to see every request from your Echo devices.</p>
+        <div class="logbox" id="logBox"></div>
+      </div>
+      <div class="panel">
+        <h2>System</h2>
+        <div class="info-grid">
+          <span>Version</span><span>LocalPod v${esc(info.version)}</span>
+          <span>Music folder</span><span>${esc(info.musicDir)}</span>
+          <span>Data folder</span><span>${esc(info.dataDir)}</span>
+          <span>Tracks</span><span>${info.trackCount}</span>
+          <span>Port (in the container)</span><span>${info.port}</span>
+          <span>Amazon signature check</span><span>${info.verifyAlexaSignature ? 'on' : '<b style="color:var(--danger)">OFF (testing only)</b>'}</span>
+          <span>Node.js</span><span>${esc(info.nodeVersion)}</span>
+          <span>Running for</span><span>${Math.floor(info.uptimeSec / 3600)} h ${Math.floor((info.uptimeSec % 3600) / 60)} min</span>
+        </div>
+      </div>
+    </div>`);
+
+  const form = $('#settingsForm');
+  const original = (s) => (s.type === 'secret' ? '' : s.value);
+  const current = (el, s) => {
+    if (s.type === 'bool') return el.checked;
+    if (s.type === 'int') return el.value === '' ? '' : Number(el.value);
+    return el.value;
+  };
+  const changes = () => {
+    const out = {};
+    for (const s of S.settings) {
+      const el = form.querySelector(`[data-key="${s.key}"]`);
+      const v = current(el, s);
+      const dirty = s.type === 'secret' ? v !== '' : v !== original(s);
+      el.closest('.setting').classList.toggle('dirty', dirty);
+      if (dirty) out[s.key] = v;
+    }
+    return out;
+  };
+  const refreshBar = () => {
+    const n = Object.keys(changes()).length;
+    S.dirty = n > 0;
+    $('#saveBar').hidden = n === 0;
+    $('#dirtyCount').textContent = `${n} unsaved change${n === 1 ? '' : 's'}`;
+  };
+  form.addEventListener('input', refreshBar);
+  form.addEventListener('change', refreshBar);
+  $('#discardBtn').onclick = () => { S.dirty = false; renderSettings({ settings: S.settings, info }); startLogPolling(); };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const data = await api('settings', { method: 'PUT', body: { values: changes() } });
+      S.dirty = false;
+      renderSettings(data);
+      startLogPolling();
+      S.auth = await api('auth/me');
+      toast('Settings saved');
+    } catch (err) { toast(err.message, true); }
+  };
+  form.onclick = async (e) => {
+    const b = e.target.closest('[data-reset]');
+    if (!b) return;
+    if (S.dirty && !confirm('Discard your other unsaved changes?')) return;
+    try {
+      const data = await api(`settings/${b.dataset.reset}`, { method: 'DELETE' });
+      S.dirty = false;
+      renderSettings(data);
+      startLogPolling();
+      toast('Reset to the .env value');
+    } catch (err) { toast(err.message, true); }
+  };
+  const tm = $('#testMail');
+  if (tm) {
+    tm.onclick = async () => {
+      $('#mailResult').textContent = 'sending…';
+      try {
+        const r = await api('settings/test-mail', { method: 'POST', body: {} });
+        $('#mailResult').textContent = `sent to ${r.to} – check your inbox`;
+      } catch (err) { $('#mailResult').textContent = err.message; }
+    };
+  }
+  $('#logClear').onclick = () => { $('#logBox').innerHTML = ''; };
+}
+
+function startLogPolling() {
+  clearInterval(S.logTimer);
+  S.logSeq = 0;
+  const box = $('#logBox');
+  const fmt = (t) => new Date(t).toLocaleTimeString('de-DE');
+  const poll = async () => {
+    if (!document.body.contains(box)) { clearInterval(S.logTimer); return; }
+    try {
+      const { lines } = await api(`settings/logs?after=${S.logSeq}`);
+      if (!lines.length) return;
+      S.logSeq = lines[lines.length - 1].seq;
+      box.insertAdjacentHTML('beforeend', lines.map((l) => `<div class="${l.level}"><span class="t">${fmt(l.time)}</span> ${esc(l.text)}</div>`).join(''));
+      while (box.childElementCount > 1000) box.firstElementChild.remove();
+      if ($('#logFollow').checked) box.scrollTop = box.scrollHeight;
+    } catch { /* ignore, retry next tick */ }
+  };
+  poll();
+  S.logTimer = setInterval(poll, 2000);
 }
 
 /* ------------------------------------------------------------------ start */

@@ -5,6 +5,12 @@ let transport;
 
 export const mailEnabled = () => !!config.smtp.host;
 
+/** Forget the cached SMTP connection (after the settings changed). */
+export function resetMailer() {
+  transport?.close?.();
+  transport = undefined;
+}
+
 export async function sendMail({ to, subject, text, html }) {
   if (!mailEnabled()) throw new Error('SMTP is not configured');
   transport ??= nodemailer.createTransport({

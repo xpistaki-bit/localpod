@@ -328,7 +328,7 @@ data:
     media_content_id: sage local pod spiele die playlist GWC
 ```
 
-Stop it again with `media_content_id: pause`. Use the playlist name exactly as in the web app (text commands are not misheard, so no voice alias is needed).
+Stop it again with `media_content_id: pause`. To start the music without Alexa saying „Ich spiele die Playlist …“, switch off **Settings → Announce what is played**. Use the playlist name exactly as in the web app (text commands are not misheard, so no voice alias is needed).
 
 ## Uploading from other tools (e.g. tubepod)
 
@@ -367,6 +367,22 @@ Tip: a *folder playlist* on `uploads/youtube` automatically contains everything 
 | `GET /api/tracks/<id>` | check whether the scan has picked up the file; `id` = first 16 hex characters of SHA-1 of the relative path |
 | `POST /api/rescan` | start a scan manually |
 | `GET/POST /api/playlists`, `GET/PUT /api/playlists/<id>` | list, create and update playlists (`trackIds` = manual track list) |
+
+## Settings in the web app (administrators)
+
+**Settings** in the sidebar (visible for administrators only) shows the options that make sense to change at runtime. Changes take effect **immediately, without a restart**:
+
+| Group | Settings |
+|---|---|
+| Alexa & network | `PUBLIC_BASE_URL`, `ALEXA_SKILL_ID`, `SKILL_NAME`, `ANNOUNCE_PLAYBACK` (switch off *Announce what is played* to start the music without „Ich spiele …“), `STREAM_TTL_HOURS` |
+| Library | `SCAN_INTERVAL_MIN`, `UPLOAD_SUBDIR` |
+| Accounts | `REGISTRATION`, `SESSION_DAYS` |
+| E-mail | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `APP_URL` – with a *Send test e-mail* button |
+| Diagnostics | `LOG_ALEXA` |
+
+- **Precedence:** a value set in the web app overrides `.env`. Each setting shows where its value comes from (*set here*, *from .env*, *default*); **Reset** removes the web value so `.env` applies again. If a change in `.env` (`localpod config`) seems to have no effect, check whether the setting is marked *set here*.
+- The page also shows a **live log** (the same output as `localpod logs`) and system information (version, folders, number of tracks, whether the Amazon signature check is on). Turn on *Log Alexa requests* to watch requests from your Echo devices.
+- Not changeable in the web app (stay in `.env`, need a restart): `PORT`/`HOST_PORT`, `MUSIC_PATH`/`MUSIC_DIR`, `DATA_DIR`, `ALEXA_VERIFY_SIGNATURE`, `STREAM_SECRET`, `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
 
 ## Accounts and password reset
 
@@ -463,6 +479,8 @@ Accounts: passwords hashed with scrypt, HttpOnly/SameSite session cookies, CSRF 
 
 ## Limitations
 
+- **Alexa+ (Early Access, Germany, as of November 2026):** on devices running Alexa+ the skill is rejected with *„Das wird auf diesem Gerät leider nicht unterstützt“* – the request never reaches LocalPod (nothing in the log), and „spiele …“ is often sent to Spotify/Amazon Music instead. On Echo devices with the classic Alexa the skill works. Options: use LocalPod on devices without Alexa+, switch back with „Alexa, beende Alexa+“, or wait for Amazon to fix it (give feedback with thumbs down in the Alexa app). Renaming the skill does not help.
+- **Starting on another device** („… auf Echo Küche“) is not possible with custom skills – a skill always plays on the device you speak to. Use Home Assistant to send the command to a specific Echo (see above).
 - The skill name is required to start playback ("Alexa, spiele Sommer" alone won't work). Hooking into Alexa's native music commands requires Amazon's Music Skill API, which is only available to music providers.
 - Alexa does not support multi-room speaker groups for custom skills – playback is always on one Echo.
 - Formats: MP3, AAC/M4A, 16–384 kbit/s. Convert FLAC/WAV first.
@@ -474,7 +492,7 @@ Accounts: passwords hashed with scrypt, HttpOnly/SameSite session cookies, CSRF 
 | "There was a problem with the requested skill's response" | Tunnel/endpoint reachable? `ALEXA_SKILL_ID` correct? |
 | Alexa says "Ich spiele …" but nothing plays | `PUBLIC_BASE_URL` wrong, or `/stream` blocked by Cloudflare Access/WAF. Logs show `Wiedergabe fehlgeschlagen`. |
 | HTTP 400 on `/alexa` for real requests | Container clock is off (timestamps may differ by max. 150 s). |
-| Want to see what happens | `LOG_ALEXA=true`, then `docker compose logs -f localpod` |
+| Want to see what happens | **Settings → Log Alexa requests**, then watch the log on the same page (or `localpod logs`) |
 
 ## Development
 
@@ -497,6 +515,8 @@ localpod/
 │  ├─ src/library.js      library scan (ID3 tags)
 │  ├─ src/users.js        accounts, sessions, reset tokens
 │  ├─ src/auth.js         auth API, CSRF and rate limiting
+│  ├─ src/settings.js     settings changeable in the web app (Settings page)
+│  ├─ src/logbuffer.js    in-memory log for the Settings page
 │  ├─ src/cli.js          command line (password reset, users)
 │  └─ public/             web app (images in public/img)
 ├─ install/

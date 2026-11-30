@@ -39,6 +39,7 @@ export const config = {
   skillId: env.ALEXA_SKILL_ID || '',
   verifyAlexaSignature: env.ALEXA_VERIFY_SIGNATURE !== 'false',
   logAlexa: env.LOG_ALEXA === 'true',
+  announcePlayback: env.ANNOUNCE_PLAYBACK !== 'false',
   streamSecret: loadSecret(),
   streamTtlHours: Number(env.STREAM_TTL_HOURS || 48),
   scanIntervalMin: Number(env.SCAN_INTERVAL_MIN || 60),

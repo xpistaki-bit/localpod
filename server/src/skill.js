@@ -47,7 +47,8 @@ function startPlayback(hi, trackIds, label, shuffle, intro) {
   }
   s.index = idx;
   saveState(deviceKey(hi), s);
-  return rb.speak(intro).withShouldEndSession(true).getResponse();
+  if (config.announcePlayback && intro) rb.speak(intro);
+  return rb.withShouldEndSession(true).getResponse();
 }
 
 function playAll(hi) {
@@ -338,12 +339,26 @@ const ExceptionEncounteredHandler = {
 const ErrorHandler = {
   canHandle: () => true,
   handle(hi, error) {
+    if (error.skillIdMismatch) throw error; // → HTTP 500, like a request for an unknown skill
     console.error('[alexa] Fehler:', error);
     const t = reqType(hi);
     if (t === 'IntentRequest' || t === 'LaunchRequest') {
       return hi.responseBuilder.speak('Da ist leider etwas schiefgelaufen.').withShouldEndSession(true).getResponse();
     }
     return hi.responseBuilder.getResponse();
+  },
+};
+
+// Only accept requests for the configured skill. Checked per request (instead of
+// withSkillId at build time) because the Skill ID can be changed in the web app.
+const SkillIdInterceptor = {
+  process(hi) {
+    const id = hi.requestEnvelope.context?.System?.application?.applicationId
+      || hi.requestEnvelope.session?.application?.applicationId;
+    if (config.skillId && id !== config.skillId) {
+      console.warn(`[alexa] rejected request for foreign skill ${id}`);
+      throw Object.assign(new Error('Skill ID mismatch'), { skillIdMismatch: true });
+    }
   },
 };
 
@@ -379,9 +394,8 @@ export function buildSkill() {
       NavigateHomeHandler,
       SessionEndedHandler,
     )
-    .addRequestInterceptors(LogInterceptor)
+    .addRequestInterceptors(LogInterceptor, SkillIdInterceptor)
     .addErrorHandlers(ErrorHandler);
-  if (config.skillId) builder.withSkillId(config.skillId);
   return builder.create();
 }
 

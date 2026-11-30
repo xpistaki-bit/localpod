@@ -211,6 +211,28 @@ Tipp: Eine *Ordner-Playlist* auf `uploads/youtube` enthält automatisch alles, w
 
 Die verwendeten API-Aufrufe stehen im englischen [README](../README.md#uploading-from-other-tools-eg-tubepod).
 
+## Einstellungen in der Weboberfläche (Administratoren)
+
+**Settings** in der Seitenleiste (nur für Administratoren sichtbar) zeigt die Optionen, die man im laufenden Betrieb sinnvoll ändern kann. Änderungen gelten **sofort, ohne Neustart**:
+
+| Gruppe | Einstellungen |
+|---|---|
+| Alexa & Netzwerk | `PUBLIC_BASE_URL`, `ALEXA_SKILL_ID`, `SKILL_NAME`, `ANNOUNCE_PLAYBACK` (*Announce what is played* aus = Musik startet ohne „Ich spiele …“), `STREAM_TTL_HOURS` |
+| Bibliothek | `SCAN_INTERVAL_MIN`, `UPLOAD_SUBDIR` |
+| Konten | `REGISTRATION`, `SESSION_DAYS` |
+| E-Mail | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `APP_URL` – mit Knopf *Send test e-mail* |
+| Diagnose | `LOG_ALEXA` |
+
+- **Vorrang:** Ein in der Weboberfläche gesetzter Wert überschreibt die `.env`. Bei jeder Einstellung steht, woher der Wert kommt (*set here*, *from .env*, *default*); **Reset** entfernt den Web-Wert, dann gilt wieder die `.env`. Wirkt eine Änderung in der `.env` (`localpod config`) scheinbar nicht, prüfen, ob die Einstellung als *set here* markiert ist.
+- Die Seite zeigt außerdem ein **Live-Log** (dieselbe Ausgabe wie `localpod logs`) und Systeminfos (Version, Ordner, Anzahl Titel, ob die Amazon-Signaturprüfung aktiv ist). Mit *Log Alexa requests* siehst du jede Anfrage deiner Echos.
+- Nicht in der Weboberfläche änderbar (bleiben in der `.env`, brauchen einen Neustart): `PORT`/`HOST_PORT`, `MUSIC_PATH`/`MUSIC_DIR`, `DATA_DIR`, `ALEXA_VERIFY_SIGNATURE`, `STREAM_SECRET`, `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
+
+## Bekannte Einschränkungen
+
+- **Alexa+ (Early Access, Deutschland, Stand November 2026):** Auf Geräten mit Alexa+ wird der Skill mit *„Das wird auf diesem Gerät leider nicht unterstützt“* abgewiesen – die Anfrage kommt gar nicht bei LocalPod an (nichts im Log), und „spiele …“ landet oft bei Spotify/Amazon Music. Auf Echos mit der klassischen Alexa funktioniert der Skill. Möglichkeiten: LocalPod auf Geräten ohne Alexa+ nutzen, mit „Alexa, beende Alexa+“ zurückwechseln oder auf eine Korrektur durch Amazon warten (Feedback per Daumen nach unten in der Alexa-App). Eine Umbenennung des Skills hilft nicht.
+- **Auf einem anderen Gerät starten** („… auf Echo Küche“) geht mit eigenen Skills nicht – ein Skill spielt immer auf dem Gerät, mit dem man spricht. Mit Home Assistant lässt sich der Befehl gezielt an einen Echo schicken (siehe oben).
+- Der **Skill-Name** ist zum Starten nötig, **Multiroom-Gruppen** werden nicht unterstützt.
+
 ## Passwort vergessen
 
 - **Mit E-Mail:** `SMTP_*` in `.env` eintragen → „Forgot password?“ schickt einen Link (1 Stunde gültig).

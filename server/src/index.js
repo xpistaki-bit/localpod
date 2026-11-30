@@ -1,3 +1,4 @@
+import './logbuffer.js'; // first: capture all log output for Settings → Log
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,9 +9,19 @@ import { adminRouter } from './admin-api.js';
 import { verifySigned } from './signing.js';
 import { sendTrack, sendCover } from './media.js';
 import {
-  sessionMiddleware, requireUser, requireAjaxHeader, authRouter,
+  sessionMiddleware, requireUser, requireAdmin, requireAjaxHeader, authRouter,
 } from './auth.js';
+import { initSettings, onSettingsChange } from './settings.js';
+import { settingsRouter } from './settings-api.js';
+import { resetMailer } from './mailer.js';
 import { bootstrapAdmin, cleanupExpired, userCount } from './users.js';
+
+// Apply values saved in the web app (Settings page) on top of .env
+initSettings();
+onSettingsChange((keys) => {
+  if (keys.includes('SCAN_INTERVAL_MIN')) startScanScheduler();
+  if (keys.some((k) => k.startsWith('SMTP_'))) resetMailer();
+});
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const app = express();
@@ -32,6 +43,7 @@ app.get('/cover/:id', verifySigned('cover'), (req, res, next) => sendCover(req, 
 // ---- web UI + API ----
 app.use('/api', sessionMiddleware, requireAjaxHeader, express.json({ limit: '2mb' }));
 app.use('/api/auth', authRouter());
+app.use('/api/settings', requireUser, requireAdmin, settingsRouter());
 app.use('/api', requireUser, adminRouter());
 app.use(express.static(publicDir, { index: 'index.html' }));
 
